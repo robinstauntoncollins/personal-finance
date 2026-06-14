@@ -40,7 +40,33 @@
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+Confirm the plan complies with each principle in `.specify/memory/constitution.md` (v1.1.0).
+Mark PASS / N/A / VIOLATION; every VIOLATION needs a row in Complexity Tracking.
+
+- [ ] **I. Dual Mandate** — serves both family-finance utility and portfolio credibility.
+- [ ] **II. Data Privacy / Public-Private Split** — no real data, credentials, PII, or
+      secret values committed; secrets referenced by scope/key name only.
+- [ ] **III. Reproducible by Strangers** — runs on Databricks Free Edition with zero
+      maintainer secrets, using committed synthetic data.
+- [ ] **IV. Single Operator, Owner-as-Data** — no multi-user/auth; no named-relationship
+      domain entities.
+- [ ] **V. All-on-Platform, Coherently** — no external infra; tooling coherent with the
+      locked stack (or ADR'd); reuse UC/dbt capabilities, don't rebuild them.
+- [ ] **VI. Metadata-Driven** — banks/parsers/rules/assumptions/budgets in metadata, not
+      hard-coded; models self-describing (every model/column has description + `meta:`).
+- [ ] **VII. Contracts, Idempotency & Schema Evolution** — components idempotent; contracts
+      enforced; breaking change = version bump + ADR.
+- [ ] **VIII. Data Quality at Every Layer** — Lakeflow expectations + dbt tests/Elementary;
+      DQ demonstrable on synthetic + fault fixtures.
+- [ ] **IX. Environment Separation & UC Governance** — dev/prod catalogs (no staging); UC
+      lineage/tags/owners/glossary respected.
+- [ ] **X. Documentation & Spec-Driven Development** — docs/ADRs are deliverables;
+      `.specify/` preserved.
+- [ ] **XI. Internationalization Defaults** — original + EUR currency; locale (`,`,
+      `YYYY-MM-DD`) explicit; tax parameterized by country.
+- [ ] **XII. Kimball Dimensional Modelling** — star schemas (or ADR'd departure).
+- [ ] **XIII. Scoped to Purpose** — serves the dual mandate; no generic-framework /
+      speculative-generality scope creep.
 
 ## Project Structure
 
