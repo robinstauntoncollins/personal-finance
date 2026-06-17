@@ -1,0 +1,4 @@
+xmlschema>=2.0,<3
+pyyaml>=6.0
+lxml>=4.9
+databricks-sdk>=0.20

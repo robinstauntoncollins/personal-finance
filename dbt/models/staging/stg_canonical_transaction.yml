@@ -1,0 +1,200 @@
+version: 2
+
+models:
+  - name: stg_canonical_transaction
+    description: >
+      Thin staging layer over bronze.canonical_transaction. Adds signed_amount
+      (positive = inflow, negative = outflow) and filters to BOOK status only.
+    config:
+      contract:
+        enforced: true
+    meta:
+      domain: personal_finance
+      layer: silver
+      stereotype: staging
+      grain: one row per TxDtls element from processed CAMT.053 files
+      sensitivity: sensitive
+      owner: operator
+      update_strategy: view
+      refresh_cadence: on_demand
+
+    columns:
+      - name: source_row_hash
+        description: "File-scoped SHA-256 idempotency key (file_name|statement_id|ntry_ref|tx_idx)."
+        data_type: string
+        constraints:
+          - type: not_null
+        meta:
+          stereotype: audit
+      - name: transaction_ref
+        description: "Entry reference from the bank (NtryRef). May be null."
+        data_type: string
+        meta:
+          stereotype: attribute
+      - name: end_to_end_id
+        description: "End-to-end identifier set by the initiating party."
+        data_type: string
+        meta:
+          stereotype: attribute
+      - name: mandate_id
+        description: "SEPA direct debit mandate ID. Null for credit transfers and card payments."
+        data_type: string
+        meta:
+          stereotype: attribute
+      - name: tx_idx_in_entry
+        description: "Zero-based index of this TxDtls within its parent Ntry."
+        data_type: int
+        meta:
+          stereotype: attribute
+      - name: source_bank
+        description: "Bank identifier constant ('abn_amro')."
+        data_type: string
+        meta:
+          stereotype: attribute
+      - name: source_format
+        description: "Format constant ('camt053')."
+        data_type: string
+        meta:
+          stereotype: attribute
+      - name: source_contract_version
+        description: "Contract version this row was validated against."
+        data_type: string
+        meta:
+          stereotype: attribute
+      - name: source_schema_version
+        description: "XML namespace URI — drift signal if this changes unexpectedly."
+        data_type: string
+        meta:
+          stereotype: attribute
+        tests:
+          - accepted_values:
+              values: ['urn:iso:std:iso:20022:tech:xsd:camt.053.001.02']
+              config:
+                severity: warn
+      - name: statement_id
+        description: "Statement identifier from Stmt/Id."
+        data_type: string
+        meta:
+          stereotype: attribute
+      - name: source_file_name
+        description: "Originating CAMT.053 filename."
+        data_type: string
+        meta:
+          stereotype: audit
+      - name: ingested_at
+        description: "Timestamp of this row's write to canonical_transaction."
+        data_type: timestamp
+        meta:
+          stereotype: audit
+      - name: account_iban
+        description: "IBAN of the statement account (operator's account)."
+        data_type: string
+        constraints:
+          - type: not_null
+        meta:
+          stereotype: attribute
+      - name: account_currency
+        description: "Account currency ('EUR' for ABN AMRO NL accounts)."
+        data_type: string
+        meta:
+          stereotype: attribute
+      - name: account_name
+        description: "Bank-provided account display name."
+        data_type: string
+        meta:
+          stereotype: attribute
+      - name: servicer_bic
+        description: "Bank BIC code (e.g. 'ABNANL2A' for ABN AMRO)."
+        data_type: string
+        meta:
+          stereotype: attribute
+      - name: booking_date
+        description: "Date the transaction was booked."
+        data_type: date
+        constraints:
+          - type: not_null
+        meta:
+          stereotype: attribute
+      - name: value_date
+        description: "Value date (interest calculation date)."
+        data_type: date
+        meta:
+          stereotype: attribute
+      - name: amount
+        description: "Transaction amount as positive magnitude."
+        data_type: decimal(18,2)
+        constraints:
+          - type: not_null
+        meta:
+          stereotype: measure
+      - name: currency
+        description: "Currency of the transaction amount ('EUR' in MVP-1)."
+        data_type: string
+        meta:
+          stereotype: attribute
+      - name: credit_debit_indicator
+        description: "'CRDT' = money coming in; 'DBIT' = money going out."
+        data_type: string
+        constraints:
+          - type: not_null
+        meta:
+          stereotype: attribute
+        tests:
+          - accepted_values:
+              values: ['CRDT', 'DBIT']
+      - name: status
+        description: "Entry status — filtered to 'BOOK' (settled) only in this view."
+        data_type: string
+        meta:
+          stereotype: attribute
+      - name: reversal_indicator
+        description: "True if this entry reverses a previous one."
+        data_type: boolean
+        meta:
+          stereotype: attribute
+      - name: counterparty_name
+        description: "Counterparty display name (creditor for DBIT, debtor for CRDT)."
+        data_type: string
+        meta:
+          stereotype: attribute
+      - name: counterparty_iban
+        description: "Counterparty IBAN. May be null for card payments."
+        data_type: string
+        meta:
+          stereotype: attribute
+          pii_category: account_number
+      - name: counterparty_agent_bic
+        description: "Counterparty bank BIC. Often null."
+        data_type: string
+        meta:
+          stereotype: attribute
+      - name: description
+        description: "Free-text entry description (AddtlNtryInf) — primary categorization input."
+        data_type: string
+        meta:
+          stereotype: attribute
+      - name: remittance_unstructured
+        description: "Unstructured remittance information. Secondary categorization input."
+        data_type: string
+        meta:
+          stereotype: attribute
+      - name: additional_tx_info
+        description: "Additional transaction info at TxDtls level."
+        data_type: string
+        meta:
+          stereotype: attribute
+      - name: bank_transaction_code
+        description: "Concatenated bank transaction code (e.g. 'PMNT/RCDT/ESCT')."
+        data_type: string
+        meta:
+          stereotype: attribute
+      - name: signed_amount
+        description: "Signed amount: positive = inflow (CRDT), negative = outflow (DBIT)."
+        data_type: decimal(18,2)
+        constraints:
+          - type: not_null
+        meta:
+          stereotype: measure
+    # NOTE: _rescued_data assertion (assert_rescued_data_empty macro) is not applicable here.
+    # binaryFile Auto Loader reads raw binary content and does not produce _rescued_data.
+    # Schema drift is monitored via accepted_values on source_schema_version above.

@@ -1,0 +1,776 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<BkToCstmrStmt xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02">
+  <GrpHdr>
+    <MsgId>MSG-202412-SYNTHETIC</MsgId>
+    <CreDtTm>2024-12-01T00:00:00</CreDtTm>
+  </GrpHdr>
+  <Stmt>
+    <Id>STMT-202412</Id>
+    <CreDtTm>2024-12-01T00:00:00</CreDtTm>
+    <FrToDt>
+      <FrDtTm>2024-12-01T00:00:00</FrDtTm>
+      <ToDtTm>2024-12-31T23:59:59</ToDtTm>
+    </FrToDt>
+    <Acct>
+      <Id>
+        <IBAN>NL91ABNA0417164300</IBAN>
+      </Id>
+      <Ccy>EUR</Ccy>
+      <Nm>Betaalrekening NL</Nm>
+      <Svcr>
+        <FinInstnId>
+          <BIC>ABNANL2A</BIC>
+        </FinInstnId>
+      </Svcr>
+    </Acct>
+
+    <Ntry>
+
+      <NtryRef>REF-497542</NtryRef>
+
+
+      <Amt Ccy="EUR">63.69</Amt>
+
+
+      <CdtDbtInd>DBIT</CdtDbtInd>
+
+      <RvslInd>false</RvslInd>
+      <Sts>
+        <Cd>BOOK</Cd>
+      </Sts>
+
+      <BookgDt>
+        <Dt>2024-12-01</Dt>
+      </BookgDt>
+      <ValDt>
+        <Dt>2024-12-01</Dt>
+      </ValDt>
+
+
+      <BkTxCd>
+        <Domn>
+          <Cd>PMNT</Cd>
+          <Fmly>
+            <Cd>ICDT</Cd>
+            <SubFmlyCd>DMCT</SubFmlyCd>
+          </Fmly>
+        </Domn>
+      </BkTxCd>
+
+      <NtryDtls>
+        <TxDtls>
+          <Refs>
+            <EndToEndId>E2E-5668371</EndToEndId>
+
+          </Refs>
+          <RltdPties>
+
+
+            <Cdtr>
+              <Nm>Vattenfall Nederland</Nm>
+            </Cdtr>
+
+
+            <CdtrAcct>
+              <Id>
+                <IBAN>NL31ABNA0000000020</IBAN>
+              </Id>
+            </CdtrAcct>
+
+
+          </RltdPties>
+
+          <RmtInf>
+            <Ustrd>Betaling Vattenfall Nederland</Ustrd>
+          </RmtInf>
+
+
+        </TxDtls>
+      </NtryDtls>
+
+      <AddtlNtryInf>Vattenfall Nederland</AddtlNtryInf>
+
+    </Ntry>
+
+    <Ntry>
+
+      <NtryRef>REF-972335</NtryRef>
+
+
+      <Amt Ccy="EUR">98.92</Amt>
+
+
+      <CdtDbtInd>DBIT</CdtDbtInd>
+
+      <RvslInd>false</RvslInd>
+      <Sts>
+        <Cd>BOOK</Cd>
+      </Sts>
+
+      <BookgDt>
+        <Dt>2024-12-01</Dt>
+      </BookgDt>
+      <ValDt>
+        <Dt>2024-12-01</Dt>
+      </ValDt>
+
+
+      <BkTxCd>
+        <Domn>
+          <Cd>PMNT</Cd>
+          <Fmly>
+            <Cd>ICDT</Cd>
+            <SubFmlyCd>DMCT</SubFmlyCd>
+          </Fmly>
+        </Domn>
+      </BkTxCd>
+
+      <NtryDtls>
+        <TxDtls>
+          <Refs>
+            <EndToEndId>E2E-8072684</EndToEndId>
+
+          </Refs>
+          <RltdPties>
+
+
+            <Cdtr>
+              <Nm>Ziggo B.V.</Nm>
+            </Cdtr>
+
+
+            <CdtrAcct>
+              <Id>
+                <IBAN>NL32RABO0000000021</IBAN>
+              </Id>
+            </CdtrAcct>
+
+
+          </RltdPties>
+
+          <RmtInf>
+            <Ustrd>Betaling Ziggo B.V.</Ustrd>
+          </RmtInf>
+
+
+        </TxDtls>
+      </NtryDtls>
+
+      <AddtlNtryInf>Ziggo B.V.</AddtlNtryInf>
+
+    </Ntry>
+
+    <Ntry>
+
+      <NtryRef>REF-576786</NtryRef>
+
+
+      <Amt Ccy="EUR">25.82</Amt>
+
+
+      <CdtDbtInd>DBIT</CdtDbtInd>
+
+      <RvslInd>false</RvslInd>
+      <Sts>
+        <Cd>BOOK</Cd>
+      </Sts>
+
+      <BookgDt>
+        <Dt>2024-12-07</Dt>
+      </BookgDt>
+      <ValDt>
+        <Dt>2024-12-07</Dt>
+      </ValDt>
+
+
+      <BkTxCd>
+        <Domn>
+          <Cd>PMNT</Cd>
+          <Fmly>
+            <Cd>ICDT</Cd>
+            <SubFmlyCd>DMCT</SubFmlyCd>
+          </Fmly>
+        </Domn>
+      </BkTxCd>
+
+      <NtryDtls>
+        <TxDtls>
+          <Refs>
+            <EndToEndId>E2E-6483562</EndToEndId>
+
+          </Refs>
+          <RltdPties>
+
+
+            <Cdtr>
+              <Nm>McDonalds Nederland</Nm>
+            </Cdtr>
+
+
+            <CdtrAcct>
+              <Id>
+                <IBAN>NL29RABO0000000011</IBAN>
+              </Id>
+            </CdtrAcct>
+
+
+          </RltdPties>
+
+          <RmtInf>
+            <Ustrd>Betaling McDonalds Nederland</Ustrd>
+          </RmtInf>
+
+
+        </TxDtls>
+      </NtryDtls>
+
+      <AddtlNtryInf>McDonalds Nederland</AddtlNtryInf>
+
+    </Ntry>
+
+    <Ntry>
+
+      <NtryRef>REF-609232</NtryRef>
+
+
+      <Amt Ccy="EUR">30.60</Amt>
+
+
+      <CdtDbtInd>DBIT</CdtDbtInd>
+
+      <RvslInd>false</RvslInd>
+      <Sts>
+        <Cd>BOOK</Cd>
+      </Sts>
+
+      <BookgDt>
+        <Dt>2024-12-14</Dt>
+      </BookgDt>
+      <ValDt>
+        <Dt>2024-12-14</Dt>
+      </ValDt>
+
+
+      <BkTxCd>
+        <Domn>
+          <Cd>PMNT</Cd>
+          <Fmly>
+            <Cd>ICDT</Cd>
+            <SubFmlyCd>DMCT</SubFmlyCd>
+          </Fmly>
+        </Domn>
+      </BkTxCd>
+
+      <NtryDtls>
+        <TxDtls>
+          <Refs>
+            <EndToEndId>E2E-1486955</EndToEndId>
+
+          </Refs>
+          <RltdPties>
+
+
+            <Cdtr>
+              <Nm>Plus Supermarkt</Nm>
+            </Cdtr>
+
+
+            <CdtrAcct>
+              <Id>
+                <IBAN>NL23TRIO0987654320</IBAN>
+              </Id>
+            </CdtrAcct>
+
+
+          </RltdPties>
+
+          <RmtInf>
+            <Ustrd>Betaling Plus Supermarkt</Ustrd>
+          </RmtInf>
+
+
+        </TxDtls>
+      </NtryDtls>
+
+      <AddtlNtryInf>Plus Supermarkt</AddtlNtryInf>
+
+    </Ntry>
+
+    <Ntry>
+
+      <NtryRef>REF-691807</NtryRef>
+
+
+      <Amt Ccy="EUR">87.32</Amt>
+
+
+      <CdtDbtInd>DBIT</CdtDbtInd>
+
+      <RvslInd>false</RvslInd>
+      <Sts>
+        <Cd>BOOK</Cd>
+      </Sts>
+
+      <BookgDt>
+        <Dt>2024-12-19</Dt>
+      </BookgDt>
+      <ValDt>
+        <Dt>2024-12-19</Dt>
+      </ValDt>
+
+
+      <BkTxCd>
+        <Domn>
+          <Cd>PMNT</Cd>
+          <Fmly>
+            <Cd>ICDT</Cd>
+            <SubFmlyCd>DMCT</SubFmlyCd>
+          </Fmly>
+        </Domn>
+      </BkTxCd>
+
+      <NtryDtls>
+        <TxDtls>
+          <Refs>
+            <EndToEndId>E2E-1454696</EndToEndId>
+
+          </Refs>
+          <RltdPties>
+
+
+            <Cdtr>
+              <Nm>Albert Heijn 1234</Nm>
+            </Cdtr>
+
+
+            <CdtrAcct>
+              <Id>
+                <IBAN>NL20INGB0001234567</IBAN>
+              </Id>
+            </CdtrAcct>
+
+
+          </RltdPties>
+
+          <RmtInf>
+            <Ustrd>Betaling Albert Heijn 1234</Ustrd>
+          </RmtInf>
+
+
+        </TxDtls>
+      </NtryDtls>
+
+      <AddtlNtryInf>Albert Heijn 1234</AddtlNtryInf>
+
+    </Ntry>
+
+    <Ntry>
+
+      <NtryRef>REF-936912</NtryRef>
+
+
+      <Amt Ccy="EUR">40.23</Amt>
+
+
+      <CdtDbtInd>DBIT</CdtDbtInd>
+
+      <RvslInd>false</RvslInd>
+      <Sts>
+        <Cd>BOOK</Cd>
+      </Sts>
+
+      <BookgDt>
+        <Dt>2024-12-22</Dt>
+      </BookgDt>
+      <ValDt>
+        <Dt>2024-12-22</Dt>
+      </ValDt>
+
+
+      <BkTxCd>
+        <Domn>
+          <Cd>PMNT</Cd>
+          <Fmly>
+            <Cd>ICDT</Cd>
+            <SubFmlyCd>DMCT</SubFmlyCd>
+          </Fmly>
+        </Domn>
+      </BkTxCd>
+
+      <NtryDtls>
+        <TxDtls>
+          <Refs>
+            <EndToEndId>E2E-7783308</EndToEndId>
+
+          </Refs>
+          <RltdPties>
+
+
+            <Cdtr>
+              <Nm>Plus Supermarkt</Nm>
+            </Cdtr>
+
+
+            <CdtrAcct>
+              <Id>
+                <IBAN>NL23TRIO0987654320</IBAN>
+              </Id>
+            </CdtrAcct>
+
+
+          </RltdPties>
+
+          <RmtInf>
+            <Ustrd>Betaling Plus Supermarkt</Ustrd>
+          </RmtInf>
+
+
+        </TxDtls>
+      </NtryDtls>
+
+      <AddtlNtryInf>Plus Supermarkt</AddtlNtryInf>
+
+    </Ntry>
+
+    <Ntry>
+
+      <NtryRef>REF-120324</NtryRef>
+
+
+      <Amt Ccy="EUR">12.99</Amt>
+
+
+      <CdtDbtInd>DBIT</CdtDbtInd>
+
+      <RvslInd>false</RvslInd>
+      <Sts>
+        <Cd>BOOK</Cd>
+      </Sts>
+
+      <BookgDt>
+        <Dt>2024-12-25</Dt>
+      </BookgDt>
+      <ValDt>
+        <Dt>2024-12-25</Dt>
+      </ValDt>
+
+
+      <BkTxCd>
+        <Domn>
+          <Cd>PMNT</Cd>
+          <Fmly>
+            <Cd>ICDT</Cd>
+            <SubFmlyCd>DMCT</SubFmlyCd>
+          </Fmly>
+        </Domn>
+      </BkTxCd>
+
+      <NtryDtls>
+        <TxDtls>
+          <Refs>
+            <EndToEndId>E2E-1873851</EndToEndId>
+
+          </Refs>
+          <RltdPties>
+
+
+            <Cdtr>
+              <Nm>Netflix International</Nm>
+            </Cdtr>
+
+
+            <CdtrAcct>
+              <Id>
+                <IBAN>NL34ABNA0000000030</IBAN>
+              </Id>
+            </CdtrAcct>
+
+
+          </RltdPties>
+
+          <RmtInf>
+            <Ustrd>Betaling Netflix International</Ustrd>
+          </RmtInf>
+
+
+        </TxDtls>
+      </NtryDtls>
+
+      <AddtlNtryInf>Netflix International</AddtlNtryInf>
+
+    </Ntry>
+
+    <Ntry>
+
+      <NtryRef>REF-781725</NtryRef>
+
+
+      <Amt Ccy="EUR">9.99</Amt>
+
+
+      <CdtDbtInd>DBIT</CdtDbtInd>
+
+      <RvslInd>false</RvslInd>
+      <Sts>
+        <Cd>BOOK</Cd>
+      </Sts>
+
+      <BookgDt>
+        <Dt>2024-12-25</Dt>
+      </BookgDt>
+      <ValDt>
+        <Dt>2024-12-25</Dt>
+      </ValDt>
+
+
+      <BkTxCd>
+        <Domn>
+          <Cd>PMNT</Cd>
+          <Fmly>
+            <Cd>ICDT</Cd>
+            <SubFmlyCd>DMCT</SubFmlyCd>
+          </Fmly>
+        </Domn>
+      </BkTxCd>
+
+      <NtryDtls>
+        <TxDtls>
+          <Refs>
+            <EndToEndId>E2E-2151225</EndToEndId>
+
+          </Refs>
+          <RltdPties>
+
+
+            <Cdtr>
+              <Nm>Spotify AB</Nm>
+            </Cdtr>
+
+
+            <CdtrAcct>
+              <Id>
+                <IBAN>NL35RABO0000000031</IBAN>
+              </Id>
+            </CdtrAcct>
+
+
+          </RltdPties>
+
+          <RmtInf>
+            <Ustrd>Betaling Spotify AB</Ustrd>
+          </RmtInf>
+
+
+        </TxDtls>
+      </NtryDtls>
+
+      <AddtlNtryInf>Spotify AB</AddtlNtryInf>
+
+    </Ntry>
+
+    <Ntry>
+
+      <NtryRef>REF-783414</NtryRef>
+
+
+      <Amt Ccy="EUR">3893.73</Amt>
+
+
+      <CdtDbtInd>CRDT</CdtDbtInd>
+
+      <RvslInd>false</RvslInd>
+      <Sts>
+        <Cd>BOOK</Cd>
+      </Sts>
+
+      <BookgDt>
+        <Dt>2024-12-25</Dt>
+      </BookgDt>
+      <ValDt>
+        <Dt>2024-12-25</Dt>
+      </ValDt>
+
+
+      <BkTxCd>
+        <Domn>
+          <Cd>PMNT</Cd>
+          <Fmly>
+            <Cd>RCDT</Cd>
+            <SubFmlyCd>SALA</SubFmlyCd>
+          </Fmly>
+        </Domn>
+      </BkTxCd>
+
+      <NtryDtls>
+        <TxDtls>
+          <Refs>
+            <EndToEndId>E2E-1675419</EndToEndId>
+
+          </Refs>
+          <RltdPties>
+
+
+            <Dbtr>
+              <Nm>Werkgever B.V.</Nm>
+            </Dbtr>
+
+
+            <DbtrAcct>
+              <Id>
+                <IBAN>NL40ABNA0000000099</IBAN>
+              </Id>
+            </DbtrAcct>
+
+
+          </RltdPties>
+
+          <RmtInf>
+            <Ustrd>Betaling Werkgever B.V.</Ustrd>
+          </RmtInf>
+
+
+        </TxDtls>
+      </NtryDtls>
+
+      <AddtlNtryInf>Werkgever B.V.</AddtlNtryInf>
+
+    </Ntry>
+
+    <Ntry>
+
+      <NtryRef>REF-584125</NtryRef>
+
+
+      <Amt Ccy="EUR">20.72</Amt>
+
+
+      <CdtDbtInd>DBIT</CdtDbtInd>
+
+      <RvslInd>false</RvslInd>
+      <Sts>
+        <Cd>BOOK</Cd>
+      </Sts>
+
+      <BookgDt>
+        <Dt>2024-12-28</Dt>
+      </BookgDt>
+      <ValDt>
+        <Dt>2024-12-28</Dt>
+      </ValDt>
+
+
+      <BkTxCd>
+        <Domn>
+          <Cd>PMNT</Cd>
+          <Fmly>
+            <Cd>ICDT</Cd>
+            <SubFmlyCd>DMCT</SubFmlyCd>
+          </Fmly>
+        </Domn>
+      </BkTxCd>
+
+      <NtryDtls>
+        <TxDtls>
+          <Refs>
+            <EndToEndId>E2E-4048907</EndToEndId>
+
+          </Refs>
+          <RltdPties>
+
+
+            <Cdtr>
+              <Nm>GVB Amsterdam</Nm>
+            </Cdtr>
+
+
+            <CdtrAcct>
+              <Id>
+                <IBAN>NL27INGB0000000003</IBAN>
+              </Id>
+            </CdtrAcct>
+
+
+          </RltdPties>
+
+          <RmtInf>
+            <Ustrd>Betaling GVB Amsterdam</Ustrd>
+          </RmtInf>
+
+
+        </TxDtls>
+      </NtryDtls>
+
+      <AddtlNtryInf>GVB Amsterdam</AddtlNtryInf>
+
+    </Ntry>
+
+    <Ntry>
+
+      <NtryRef>REF-233827</NtryRef>
+
+
+      <Amt Ccy="EUR">81.84</Amt>
+
+
+      <CdtDbtInd>DBIT</CdtDbtInd>
+
+      <RvslInd>false</RvslInd>
+      <Sts>
+        <Cd>BOOK</Cd>
+      </Sts>
+
+      <BookgDt>
+        <Dt>2024-12-30</Dt>
+      </BookgDt>
+      <ValDt>
+        <Dt>2024-12-30</Dt>
+      </ValDt>
+
+
+      <BkTxCd>
+        <Domn>
+          <Cd>PMNT</Cd>
+          <Fmly>
+            <Cd>ICDT</Cd>
+            <SubFmlyCd>DMCT</SubFmlyCd>
+          </Fmly>
+        </Domn>
+      </BkTxCd>
+
+      <NtryDtls>
+        <TxDtls>
+          <Refs>
+            <EndToEndId>E2E-9961107</EndToEndId>
+
+          </Refs>
+          <RltdPties>
+
+
+            <Cdtr>
+              <Nm>Jumbo Supermarkt</Nm>
+            </Cdtr>
+
+
+            <CdtrAcct>
+              <Id>
+                <IBAN>NL21RABO0123456789</IBAN>
+              </Id>
+            </CdtrAcct>
+
+
+          </RltdPties>
+
+          <RmtInf>
+            <Ustrd>Betaling Jumbo Supermarkt</Ustrd>
+          </RmtInf>
+
+
+        </TxDtls>
+      </NtryDtls>
+
+      <AddtlNtryInf>Jumbo Supermarkt</AddtlNtryInf>
+
+    </Ntry>
+
+  </Stmt>
+</BkToCstmrStmt>

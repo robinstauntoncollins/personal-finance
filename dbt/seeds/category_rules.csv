@@ -1,0 +1,10 @@
+category_name,pattern,priority
+Groceries,(?i)(albert.heijn|jumbo\b|lidl\b|aldi\b|plus\b|dirk\b|spar\b|hoogvliet|vomar|dekamarkt),10
+Transport,(?i)(ns\.nl|ov-chipkaart|gvb\b|ret\b|htm\b|arriva\b|connexxion|qbuzz|transdev|uber\b|bolt\.eu|fiets),20
+Dining,(?i)(thuisbezorgd|uber.eats|deliveroo|dominos|new.york.pizza|kfc\b|mcdonalds|burger.king|subway\b|restaurant|cafe\b|eetcafe|bistro|pizzeria|sushi),30
+Utilities,(?i)(vattenfall|nuon\b|eneco\b|essent\b|ziggo\b|kpn\b|odido\b|vodafone\b|t-mobile|tele2|greenchoice|oxxio|budget.energie),40
+Healthcare,(?i)(apotheek|zorgverzekering|kruidvat\b|etos\b|drogist|cgm\b|zilveren.kruis|menzis|vgz\b|ditzo|cz\b|anderzorg|huisarts|tandarts|fysiotherap),50
+Entertainment,(?i)(netflix\b|spotify\b|youtube.premium|disney.plus|videoland|hbo|prime.video|cinema|bioscoop|pathe\b|vue\b|ticketmaster|eventix|bandcamp|steam\b|playstation|xbox),60
+Household,(?i)(ikea\b|action\b|hema\b|praxis\b|gamma\b|intratuin|karwei\b|kwantum|coolblue|bol\.com|mediamarkt|saturn\b|hornbach|brico),70
+Salary,(?i)(salaris|loon\b|payroll|bezoldiging|uitbetaling|maandloon),80
+Uncategorized,.,999

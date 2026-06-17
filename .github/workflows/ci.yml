@@ -1,0 +1,118 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  validate:
+    name: Validate XSD & Contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install validation dependencies
+        run: pip install xmlschema pyyaml lxml
+
+      - name: Validate XSD schema is well-formed
+        run: python -c "import xmlschema; xmlschema.XMLSchema('data/schemas/camt.053.001.02.xsd'); print('XSD OK')"
+
+      - name: Validate demo files against XSD
+        run: |
+          python -c "
+          import xmlschema, pathlib
+          schema = xmlschema.XMLSchema('data/schemas/camt.053.001.02.xsd')
+          files = sorted(pathlib.Path('data/synthetic/sample').glob('demo_*.xml'))
+          for f in files:
+              schema.validate(f.read_text())
+              print(f'  OK: {f.name}')
+          print(f'Validated {len(files)} files')
+          "
+
+      - name: Validate demo files against source contract
+        run: |
+          python -c "
+          import sys, pathlib
+          sys.path.insert(0, '.')
+          from pipeline.parsers.abn_amro.camt053 import AbnAmroCamt053Parser
+          parser = AbnAmroCamt053Parser()
+          contract = 'contracts/abn_amro_camt053_v1.0.yaml'
+          files = sorted(pathlib.Path('data/synthetic/sample').glob('demo_*.xml'))
+          for f in files:
+              parser.validate_contract(contract, f.read_text())
+              print(f'  OK: {f.name}')
+          "
+
+  test:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install pytest faker jinja2 xmlschema lxml pyyaml
+
+      - name: Run unit tests
+        run: python -m pytest tests/unit/ -v --tb=short
+
+  dbt-compile:
+    name: dbt Compile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dbt-databricks
+        run: pip install dbt-databricks
+
+      - name: Install dbt packages
+        working-directory: dbt/
+        run: dbt deps
+
+      - name: dbt parse (syntax check)
+        working-directory: dbt/
+        env:
+          # Stub values — dbt parse validates SQL syntax without connecting to a warehouse
+          DATABRICKS_HOST: https://ci.example.databricks.com
+          DBT_TOKEN: ci-stub
+          DATABRICKS_WAREHOUSE_ID_DEV: ci-stub
+        run: |
+          cp profiles.yml.example profiles.yml
+          dbt parse --profiles-dir . --target dev
+
+  bundle-validate:
+    name: Bundle Validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Databricks CLI
+        uses: databricks/setup-cli@main
+
+      - name: Bundle validate dev
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+        run: databricks bundle validate --target dev
+
+      - name: Bundle validate prod
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+        run: databricks bundle validate --target prod

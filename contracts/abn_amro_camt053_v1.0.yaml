@@ -1,0 +1,201 @@
+# Source Contract: ABN AMRO CAMT.053
+# Version: abn_amro_camt053_v1.0
+# Format: ISO 20022 CAMT.053.001.02
+# Namespace: urn:iso:std:iso:20022:tech:xsd:camt.053.001.02
+#
+# This contract defines the expected shape of ABN AMRO CAMT.053 XML exports.
+# The parser validates incoming files against this contract at ingest time.
+# A validation failure routes the file to bronze.file_error_log + alert.
+#
+# Versioning:
+#   minor bump (x.Y) = new optional field added (non-breaking)
+#   major bump (X.0) = required field renamed/removed/retyped → ADR required
+#
+# Change procedure: see ADR-002 (schema evolution strategy).
+
+contract:
+  bank: abn_amro
+  format: camt053
+  version: "1.0"
+  namespace: "urn:iso:std:iso:20022:tech:xsd:camt.053.001.02"
+  schema_version_xpath: "/BkToCstmrStmt/@xmlns"
+
+  # Root element validation
+  root_element: BkToCstmrStmt
+
+  # Statement-level fields (per Stmt element)
+  statement_fields:
+    - xpath: "Stmt/Id"
+      canonical_column: statement_id
+      type: string
+      required: true
+      description: Unique statement identifier.
+
+    - xpath: "Stmt/Acct/Id/IBAN"
+      canonical_column: account_iban
+      type: string
+      required: true
+      pattern: "^[A-Z]{2}[0-9]{2}[A-Z0-9]{1,30}$"
+      description: IBAN of the statement account.
+
+    - xpath: "Stmt/Acct/Ccy"
+      canonical_column: account_currency
+      type: string
+      required: true
+      allowed_values: ["EUR"]
+      description: Account currency. MVP-1 is EUR-only.
+
+    - xpath: "Stmt/Acct/Nm"
+      canonical_column: account_name
+      type: string
+      required: false
+      description: Account display name.
+
+    - xpath: "Stmt/Acct/Svcr/FinInstnId/BIC"
+      canonical_column: servicer_bic
+      type: string
+      required: false
+      description: Bank BIC code.
+
+  # Entry-level fields (per Ntry element)
+  entry_fields:
+    - xpath: "Stmt/Ntry/NtryRef"
+      canonical_column: transaction_ref
+      type: string
+      required: false
+      description: Bank-assigned entry reference. May be absent.
+
+    - xpath: "Stmt/Ntry/Amt"
+      canonical_column: amount
+      type: decimal
+      precision: 18
+      scale: 2
+      required: true
+      min_value: 0.01
+      description: Transaction amount magnitude. Must be positive.
+
+    - xpath: "Stmt/Ntry/Amt/@Ccy"
+      canonical_column: currency
+      type: string
+      required: true
+      allowed_values: ["EUR"]
+      description: Transaction currency. MVP-1 is EUR-only.
+
+    - xpath: "Stmt/Ntry/CdtDbtInd"
+      canonical_column: credit_debit_indicator
+      type: string
+      required: true
+      allowed_values: ["CRDT", "DBIT"]
+      description: Direction indicator. CRDT=inflow, DBIT=outflow.
+
+    - xpath: "Stmt/Ntry/Sts/Cd"
+      canonical_column: status
+      type: string
+      required: true
+      allowed_values: ["BOOK", "PDNG"]
+      description: Settlement status. MVP-1 processes BOOK only.
+
+    - xpath: "Stmt/Ntry/BookgDt/Dt"
+      canonical_column: booking_date
+      type: date
+      format: "YYYY-MM-DD"
+      required: true
+      description: Booking date. NOT NULL in canonical layer.
+
+    - xpath: "Stmt/Ntry/ValDt/Dt"
+      canonical_column: value_date
+      type: date
+      format: "YYYY-MM-DD"
+      required: false
+      description: Value date.
+
+    - xpath: "Stmt/Ntry/RvslInd"
+      canonical_column: reversal_indicator
+      type: boolean
+      required: false
+      default: false
+      description: True if this entry reverses a prior entry.
+
+    - xpath: "Stmt/Ntry/AddtlNtryInf"
+      canonical_column: description
+      type: string
+      required: false
+      description: Free-text description. Primary categorization input for ABN AMRO.
+
+    - xpath: "Stmt/Ntry/BkTxCd"
+      canonical_column: bank_transaction_code
+      type: string
+      required: false
+      description: Concatenated domain/family/sub-family code (e.g. PMNT/RCDT/ESCT).
+
+  # Transaction-detail-level fields (per NtryDtls/TxDtls element)
+  tx_detail_fields:
+    - xpath: "Stmt/Ntry/NtryDtls/TxDtls/Refs/EndToEndId"
+      canonical_column: end_to_end_id
+      type: string
+      required: false
+      description: End-to-end ID set by the initiating party.
+
+    - xpath: "Stmt/Ntry/NtryDtls/TxDtls/Refs/MndtId"
+      canonical_column: mandate_id
+      type: string
+      required: false
+      description: SEPA mandate ID. Present for direct debits only.
+
+    - xpath: "Stmt/Ntry/NtryDtls/TxDtls/RmtInf/Ustrd"
+      canonical_column: remittance_unstructured
+      type: string
+      required: false
+      description: Unstructured remittance information.
+
+    - xpath: "Stmt/Ntry/NtryDtls/TxDtls/AddtlTxInf"
+      canonical_column: additional_tx_info
+      type: string
+      required: false
+      description: Additional transaction-level information.
+
+    # Counterparty — direction-dependent (see canonical parser logic)
+    - xpath: "Stmt/Ntry/NtryDtls/TxDtls/RltdPties/Cdtr/Nm"
+      canonical_column: counterparty_name
+      type: string
+      required: false
+      direction: DBIT
+      description: Creditor name (for outgoing payments). Maps to counterparty_name when CdtDbtInd=DBIT.
+
+    - xpath: "Stmt/Ntry/NtryDtls/TxDtls/RltdPties/CdtrAcct/Id/IBAN"
+      canonical_column: counterparty_iban
+      type: string
+      required: false
+      direction: DBIT
+      description: Creditor IBAN (for outgoing payments).
+
+    - xpath: "Stmt/Ntry/NtryDtls/TxDtls/RltdPties/Dbtr/Nm"
+      canonical_column: counterparty_name
+      type: string
+      required: false
+      direction: CRDT
+      description: Debtor name (for incoming payments). Maps to counterparty_name when CdtDbtInd=CRDT.
+
+    - xpath: "Stmt/Ntry/NtryDtls/TxDtls/RltdPties/DbtrAcct/Id/IBAN"
+      canonical_column: counterparty_iban
+      type: string
+      required: false
+      direction: CRDT
+      description: Debtor IBAN (for incoming payments).
+
+    - xpath: "Stmt/Ntry/NtryDtls/TxDtls/RltdPties/CdtrAgt/FinInstnId/BIC"
+      canonical_column: counterparty_agent_bic
+      type: string
+      required: false
+      description: Counterparty bank BIC. Often absent.
+
+  # Drift detection
+  drift_detection:
+    rescued_data_assertion: true    # Assert _rescued_data IS NULL after each pipeline run
+    namespace_monitoring: true      # Alert if XML namespace changes from declared value
+    schema_location: "dbfs:/mnt/schema_store/camt053/"  # Auto Loader persisted schema path
+
+  # CI validation
+  ci_validation:
+    xsd_schema_file: "data/schemas/camt.053.001.02.xsd"
+    contract_test: true   # Parser validates against this contract file at test time

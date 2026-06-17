@@ -1,0 +1,9 @@
+targets:
+  dev:
+    mode: development
+    default: true
+    variables:
+      catalog: dev_personal_finance
+      prefix: dev
+      volume_path: /Volumes/dev_personal_finance/ingestion/camt053/
+      checkpoint_path: dbfs:/autoloader/dev/camt053/

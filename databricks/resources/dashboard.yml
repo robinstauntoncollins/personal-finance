@@ -1,0 +1,73 @@
+# Databricks AI/BI Dashboard (Lakeview YAML)
+#
+# IMPORTANT — authoring workflow (per R-005):
+#   1. Open the Databricks workspace and create the dashboard visually in the UI
+#   2. Export: databricks dashboards get --id <dashboard-id> > databricks/resources/dashboard.yml
+#   3. Replace this stub with the exported YAML
+#   4. Subsequent changes: edit YAML, deploy with `databricks bundle deploy`
+#
+# This stub documents the intended dashboard structure. Replace with exported YAML
+# after the first manual authoring step.
+
+resources:
+  dashboards:
+    personal_finance_dashboard:
+      display_name: ${var.prefix}-Personal Finance
+
+      # Dataset definitions — reference Unity Catalog tables in the target environment
+      datasets:
+        - name: fact_transaction
+          query: >
+            SELECT
+                f.transaction_sk,
+                f.booking_date,
+                f.signed_amount,
+                f.amount,
+                f.credit_debit_indicator,
+                f.is_categorized,
+                f.description,
+                f.counterparty_name,
+                c.category_name,
+                d.year,
+                d.month,
+                d.month_name,
+                d.quarter,
+                d.quarter_name
+            FROM ${var.catalog}.gold.fact_transaction f
+            JOIN ${var.catalog}.silver.dim_category c ON c.category_sk = f.category_sk
+            JOIN ${var.catalog}.silver.dim_date d ON d.date_sk = f.booking_date
+
+      # Pages — each page is a tab in the dashboard
+      pages:
+        - name: Spending Overview
+          layout: []
+          widgets:
+            - name: spending_by_category
+              title: Spending by Category
+              type: bar_chart
+              # Filter to outflows only
+              query: >
+                SELECT
+                    category_name,
+                    SUM(ABS(signed_amount)) AS total_spend
+                FROM ${var.catalog}.gold.fact_transaction f
+                JOIN ${var.catalog}.silver.dim_category c ON c.category_sk = f.category_sk
+                WHERE f.credit_debit_indicator = 'DBIT'
+                GROUP BY category_name
+                ORDER BY total_spend DESC
+
+            - name: monthly_trend
+              title: Monthly Spending Trend
+              type: line_chart
+              query: >
+                SELECT
+                    d.year,
+                    d.month,
+                    d.month_name,
+                    CONCAT(d.year, '-', LPAD(d.month, 2, '0')) AS year_month,
+                    SUM(ABS(f.signed_amount)) AS total_spend
+                FROM ${var.catalog}.gold.fact_transaction f
+                JOIN ${var.catalog}.silver.dim_date d ON d.date_sk = f.booking_date
+                WHERE f.credit_debit_indicator = 'DBIT'
+                GROUP BY d.year, d.month, d.month_name
+                ORDER BY d.year, d.month

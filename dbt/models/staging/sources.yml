@@ -1,0 +1,41 @@
+version: 2
+
+sources:
+  - name: bronze
+    description: "Bronze layer — raw and standardized Lakeflow pipeline outputs"
+    database: "{{ env_var('DBT_CATALOG', target.database) }}"
+    schema: bronze
+    tables:
+      - name: canonical_transaction
+        description: "Parsed and DQ-validated CAMT.053 transactions. One row per TxDtls element."
+        columns:
+          - name: source_row_hash
+            description: "File-scoped idempotency key (SHA-256 of file_name|statement_id|ntry_ref|tx_idx)."
+          - name: account_iban
+            description: "IBAN of the statement account."
+          - name: booking_date
+            description: "Date the transaction was booked."
+          - name: amount
+            description: "Transaction amount as positive magnitude."
+          - name: credit_debit_indicator
+            description: "'CRDT' = money in, 'DBIT' = money out."
+          - name: source_schema_version
+            description: "XML namespace URI — used for schema version drift detection."
+
+      - name: quarantine_transaction
+        description: "Records that failed Lakeflow DQ expectations (expect_or_drop). Full canonical schema plus failure_reason."
+        columns:
+          - name: source_row_hash
+            description: "File-scoped hash of the quarantined record."
+          - name: failure_reason
+            description: "Name of the Lakeflow expectation that was violated."
+          - name: quarantined_at
+            description: "Timestamp when the record was routed to quarantine."
+
+      - name: raw_camt053
+        description: "Verbatim Auto Loader output — one row per CAMT.053 file."
+        columns:
+          - name: _raw_xml
+            description: "Full XML file content as string."
+          - name: source_file_name
+            description: "Filename of the ingested file."

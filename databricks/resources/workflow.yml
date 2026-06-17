@@ -1,0 +1,49 @@
+resources:
+  jobs:
+    personal_finance_trigger:
+      name: ${var.prefix}-personal-finance-trigger
+      description: "5-minute schedule trigger for the personal finance pipeline + dbt transformation."
+
+      schedule:
+        quartz_cron_expression: "0 0/5 * * * ?"
+        timezone_id: Europe/Amsterdam
+        pause_status: UNPAUSED
+
+      email_notifications:
+        on_failure:
+          - ${var.operator_email}
+        no_alert_for_skipped_runs: true
+
+      max_retries: 0
+      timeout_seconds: 1800
+
+      tasks:
+        - task_key: task-ingest
+          description: "Run Lakeflow pipeline — Auto Loader → bronze.canonical_transaction"
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.personal_finance_ingest.id}
+            full_refresh: false
+
+        - task_key: task-transform
+          description: "dbt run — staging → silver → gold"
+          depends_on:
+            - task_key: task-ingest
+          dbt_task:
+            project_directory: dbt/
+            commands:
+              - dbt deps
+              - dbt seed --select category_rules --target ${bundle.target}
+              - dbt run --select staging.* silver.* gold.* --target ${bundle.target}
+            warehouse_id: ${var.warehouse_id}
+            catalog: ${var.catalog}
+            schema: gold
+
+        - task_key: task-check-errors
+          description: "Alert if any files failed to parse this run"
+          depends_on:
+            - task_key: task-transform
+          notebook_task:
+            notebook_path: /Workspace/${workspace.file_path}/databricks/notebooks/check_file_errors.py
+            base_parameters:
+              catalog: ${var.catalog}
+              run_start_time: "{{job.start_time.iso_datetime}}"

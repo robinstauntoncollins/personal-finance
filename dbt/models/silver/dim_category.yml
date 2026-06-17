@@ -1,0 +1,57 @@
+version: 2
+
+models:
+  - name: dim_category
+    description: >
+      Spending category dimension — one row per unique category name. Built from the
+      category_rules seed. SCD Type 1: attributes overwritten on change. The
+      'Uncategorized' row is always present (catch-all pattern in seed). Running
+      dbt seed + dbt run with updated category_rules retroactively re-categorizes
+      all historical fact_transaction rows.
+    config:
+      contract:
+        enforced: true
+    meta:
+      domain: personal_finance
+      layer: silver
+      stereotype: dimension
+      grain: one row per spending category name
+      sensitivity: public
+      owner: operator
+      update_strategy: merge
+      refresh_cadence: on_demand
+
+    columns:
+      - name: category_sk
+        description: "Surrogate key — MD5(category_name)."
+        data_type: string
+        constraints:
+          - type: not_null
+        meta:
+          stereotype: surrogate_key
+      - name: category_name
+        description: "Category display name. Business key. NOT NULL. Includes 'Uncategorized'."
+        data_type: string
+        constraints:
+          - type: not_null
+          - type: unique
+        meta:
+          stereotype: business_key
+        tests:
+          - unique
+          - not_null
+      - name: sort_order
+        description: "Display order for dashboard category lists (ascending priority)."
+        data_type: bigint
+        meta:
+          stereotype: attribute
+      - name: is_active
+        description: "Soft-disable flag. All seed-derived categories are active."
+        data_type: boolean
+        meta:
+          stereotype: attribute
+      - name: dbt_updated_at
+        description: "Timestamp of the last dbt run that touched this row."
+        data_type: timestamp
+        meta:
+          stereotype: audit

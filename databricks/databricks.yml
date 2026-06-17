@@ -1,0 +1,43 @@
+bundle:
+  name: personal-finance
+
+workspace:
+  host: ${var.databricks_host}
+
+variables:
+  databricks_host:
+    description: Databricks workspace URL
+  catalog:
+    description: Unity Catalog catalog name (dev_personal_finance or prod_personal_finance)
+  volume_path:
+    description: Volume path for CAMT.053 file ingestion
+  checkpoint_path:
+    description: DBFS path for Auto Loader checkpoint
+  prefix:
+    description: Resource name prefix (dev or prod)
+  warehouse_id:
+    description: SQL Starter Warehouse ID for dbt_task
+    default: ""
+  node_type_id:
+    description: Job Compute node type for Lakeflow pipeline
+    default: Standard_DS3_v2
+  operator_email:
+    description: Email address for pipeline failure notifications
+    default: ""
+
+include:
+  - resources/pipeline.yml
+  - resources/workflow.yml
+  - resources/dashboard.yml
+
+sync:
+  exclude:
+    - specs/
+    - .specify/
+    - .claude/
+    - data/synthetic/sample/
+    - tests/
+    - "*.md"
+    - pyproject.toml
+    - "*.cfg"
+    - ".env*"

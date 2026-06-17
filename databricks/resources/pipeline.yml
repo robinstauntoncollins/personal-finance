@@ -1,0 +1,30 @@
+resources:
+  pipelines:
+    personal_finance_ingest:
+      name: ${var.prefix}-personal-finance-ingest
+      development: ${bundle.target == 'dev'}
+      continuous: false
+
+      libraries:
+        - file:
+            path: pipeline/pipeline.py
+
+      catalog: ${var.catalog}
+      target: bronze
+
+      configuration:
+        PIPELINE_CATALOG: ${var.catalog}
+        PIPELINE_VOLUME_PATH: ${var.volume_path}
+        PIPELINE_CHECKPOINT_PATH: ${var.checkpoint_path}
+        PIPELINE_CONTRACT_PATH: /Workspace/${workspace.file_path}/contracts/abn_amro_camt053_v1.0.yaml
+
+      clusters:
+        - label: default
+          num_workers: 0
+          spark_conf:
+            spark.master: local[*, 4]
+          # Job Compute (no All-Purpose Compute on Free Edition per ADR-001)
+          driver_node_type_id: ${var.node_type_id}
+          node_type_id: ${var.node_type_id}
+
+      channel: CURRENT
