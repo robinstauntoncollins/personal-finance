@@ -88,7 +88,7 @@ class AbnAmroCamt053Parser(AbstractParser):
         all_fields = (
             contract.get("contract", {}).get("statement_fields", [])
             + contract.get("contract", {}).get("entry_fields", [])
-            + contract.get("contract", {}).get("tx_fields", [])
+            + contract.get("contract", {}).get("tx_detail_fields", [])
         )
 
         if root.find(f".//{{{_NS}}}Stmt") is None:

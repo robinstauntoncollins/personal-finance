@@ -195,3 +195,6 @@ models:
           - type: not_null
         meta:
           stereotype: measure
+    # NOTE: _rescued_data assertion (assert_rescued_data_empty macro) is not applicable here.
+    # binaryFile Auto Loader reads raw binary content and does not produce _rescued_data.
+    # Schema drift is monitored via accepted_values on source_schema_version above.

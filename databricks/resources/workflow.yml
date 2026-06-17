@@ -46,3 +46,4 @@ resources:
             notebook_path: /Workspace/${workspace.file_path}/databricks/notebooks/check_file_errors.py
             base_parameters:
               catalog: ${var.catalog}
+              run_start_time: "{{job.start_time.iso_datetime}}"

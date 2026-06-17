@@ -147,13 +147,11 @@ The counterparty direction depends on `credit_debit_indicator`:
 
 ### 1.3 `bronze.quarantine_transaction` — DQ Failures
 
-Record-level DQ failures from Lakeflow `expect_or_drop` expectations. Contains all columns of `canonical_transaction` plus:
+Record-level DQ failures from the ingestion pipeline DQ gate. Contains all columns of `canonical_transaction` plus:
 
 | Column | Spark Type | Notes |
 |--------|-----------|-------|
 | `failure_reason` | STRING | The expectation name that was violated (e.g., `'booking_date_not_null'`). |
-| `contract_version` | STRING | `source_contract_version` at time of quarantine. |
-| `quarantined_at` | TIMESTAMP | Timestamp of quarantine write. |
 
 ---
 
@@ -412,11 +410,11 @@ meta:
 |-------|-------|------|---------------|----------------|
 | Bronze raw | `raw_camt053` | File count matches Auto Loader checkpoint (no silent drops) | Lakeflow pipeline metric | Observable via pipeline UI |
 | Bronze raw | `canonical_transaction` | `source_schema_version` matches expected namespace URI | dbt test (assert_schema_version_known) | Alert; does not block pipeline |
-| Bronze std | `canonical_transaction` | `booking_date` NOT NULL | Lakeflow expect_or_drop | Route to quarantine |
-| Bronze std | `canonical_transaction` | `amount > 0` | Lakeflow expect_or_drop | Route to quarantine |
-| Bronze std | `canonical_transaction` | `credit_debit_indicator IN ('CRDT','DBIT')` | Lakeflow expect_or_drop | Route to quarantine |
-| Bronze std | `canonical_transaction` | `account_iban` NOT NULL | Lakeflow expect_or_drop | Route to quarantine |
-| Bronze std | `canonical_transaction` | `source_row_hash` unique | Lakeflow expect_or_drop | Route to quarantine |
+| Bronze std | `canonical_transaction` | `booking_date` NOT NULL | Pipeline DQ filter | Route to quarantine |
+| Bronze std | `canonical_transaction` | `amount > 0` | Pipeline DQ filter | Route to quarantine |
+| Bronze std | `canonical_transaction` | `credit_debit_indicator IN ('CRDT','DBIT')` | Pipeline DQ filter | Route to quarantine |
+| Bronze std | `canonical_transaction` | `account_iban` NOT NULL | Pipeline DQ filter | Route to quarantine |
+| Bronze std | `canonical_transaction` | `source_row_hash` NOT NULL | Pipeline DQ filter | Route to quarantine |
 | Silver | `dim_account` | `account_iban` unique | dbt test (unique) | dbt build fails |
 | Silver | `dim_date` | `date_sk` unique, not_null | dbt test | dbt build fails |
 | Silver | `dim_category` | `category_name` unique, not_null | dbt test | dbt build fails |
@@ -446,9 +444,7 @@ WHERE
   AND NOT EXISTS (
     SELECT 1
     FROM {{ ref('fact_transaction') }} f
-    JOIN {{ source('bronze', 'canonical_transaction') }} c2
-      ON f.source_row_hash = c2.source_row_hash
-    WHERE c2.transaction_natural_key = SHA2(
+    WHERE f.transaction_natural_key = SHA2(
       CONCAT_WS('|', c.account_iban, CAST(c.booking_date AS STRING),
                 CAST(c.amount AS STRING), c.credit_debit_indicator,
                 COALESCE(c.transaction_ref,''), COALESCE(c.end_to_end_id,'')), 256)

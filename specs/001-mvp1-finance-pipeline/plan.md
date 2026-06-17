@@ -10,7 +10,7 @@
 
 ## Summary
 
-Build a complete personal finance data pipeline on Databricks Free Edition: ABN AMRO CAMT.053 XML files are dropped into a Databricks Volume, automatically ingested via Lakeflow Spark Declarative Pipelines (Auto Loader + plugin parser), validated against a checked-in source contract, transformed by dbt into a Kimball star schema, and visualized in a Databricks AI/BI Dashboard showing spending by category over time. The pipeline is event-driven (5-minute SLA), idempotent (record-level dedup on `source_row_hash`), DQ-gated at every layer, and deployed to isolated dev and prod environments via Databricks Asset Bundles and GitHub Actions CI. A seeded synthetic CAMT.053 generator makes the repo runnable by any stranger with a Databricks Free Edition account. Three ADRs document architecture, schema evolution, and secrets management.
+Build a complete personal finance data pipeline on Databricks Free Edition: ABN AMRO CAMT.053 XML files are dropped into a Databricks Volume, automatically ingested via Lakeflow Spark Declarative Pipelines (Auto Loader + plugin parser), validated against a checked-in source contract, transformed by dbt into a Kimball star schema, and visualized in a Databricks AI/BI Dashboard showing spending by category over time. The pipeline is event-driven (5-minute SLA), idempotent (Auto Loader checkpoint prevents file reprocessing; `source_row_hash` is used for cross-file dedup in `fact_transaction`), DQ-gated at every layer, and deployed to isolated dev and prod environments via Databricks Asset Bundles and GitHub Actions CI. A seeded synthetic CAMT.053 generator makes the repo runnable by any stranger with a Databricks Free Edition account. Three ADRs document architecture, schema evolution, and secrets management.
 
 ---
 
@@ -201,7 +201,7 @@ flowchart LR
         C[Auto Loader\nbinaryFile format\none row per file]
         D[bronze.raw_camt053\nappend-only]
         E[ABN AMRO Parser\n+ contract validation\nabn_amro_camt053_v1.0]
-        F[bronze.canonical_transaction\nMERGE on source_row_hash]
+        F[bronze.canonical_transaction\nappend; dedup via Auto Loader checkpoint]
         G[bronze.quarantine_transaction\nDQ failures]
         H[bronze.file_error_log\nparse errors + alert]
     end

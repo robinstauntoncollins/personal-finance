@@ -15,9 +15,6 @@ WITH source AS (
         servicer_bic,
         booking_date
     FROM {{ ref('stg_canonical_transaction') }}
-    {% if is_incremental() %}
-    WHERE booking_date >= (SELECT MAX(last_seen_date) FROM {{ this }})
-    {% endif %}
 ),
 
 aggregated AS (

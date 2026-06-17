@@ -17,11 +17,13 @@ variables:
     description: Resource name prefix (dev or prod)
   warehouse_id:
     description: SQL Starter Warehouse ID for dbt_task
+    default: ""
   node_type_id:
     description: Job Compute node type for Lakeflow pipeline
     default: Standard_DS3_v2
   operator_email:
     description: Email address for pipeline failure notifications
+    default: ""
 
 include:
   - resources/pipeline.yml

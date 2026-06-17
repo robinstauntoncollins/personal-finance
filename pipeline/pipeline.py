@@ -4,21 +4,19 @@ Triggered mode: runs to completion on Job Compute, driven by a 5-minute
 Workflow schedule. See databricks/resources/workflow.yml.
 
 Tables produced:
-  bronze.raw_camt053            — verbatim Auto Loader output (append)
-  bronze.canonical_transaction  — parsed + validated (MERGE on source_row_hash)
-  bronze.quarantine_transaction — DQ failures from expect_or_drop
-  bronze.file_error_log         — files that could not be parsed at all
+  bronze.raw_camt053                — verbatim Auto Loader output (append)
+  bronze._parsed_camt053            — UDF result per source file (intermediate)
+  bronze.file_error_log             — files that failed parsing or contract validation
+  bronze._all_canonical_candidates  — exploded valid rows before DQ gating (intermediate)
+  bronze.canonical_transaction      — parsed + DQ-validated transactions
+  bronze.quarantine_transaction     — rows failing DQ expectations, with failure_reason
 """
 
 import os
 
 import dlt
 from pyspark.sql import functions as F
-from pyspark.sql.types import StringType
-
-from pipeline.parsers.abn_amro.camt053 import AbnAmroCamt053Parser
-from pipeline.parsers.base import FileParseError
-from pipeline.utils.file_error_store import log_file_error
+from pyspark.sql.types import ArrayType, StringType, StructField, StructType
 
 _CATALOG = os.environ.get("PIPELINE_CATALOG", "dev_personal_finance")
 _VOLUME_PATH = os.environ.get(
@@ -33,6 +31,79 @@ _CONTRACT_PATH = os.environ.get(
     "PIPELINE_CONTRACT_PATH",
     "/Workspace/Repos/personal-finance/contracts/abn_amro_camt053_v1.0.yaml",
 )
+
+_TX_SCHEMA = ArrayType(StructType([
+    StructField("source_row_hash", StringType()),
+    StructField("transaction_ref", StringType()),
+    StructField("end_to_end_id", StringType()),
+    StructField("mandate_id", StringType()),
+    StructField("tx_idx_in_entry", StringType()),
+    StructField("source_bank", StringType()),
+    StructField("source_format", StringType()),
+    StructField("source_contract_version", StringType()),
+    StructField("source_schema_version", StringType()),
+    StructField("statement_id", StringType()),
+    StructField("source_file_name", StringType()),
+    StructField("ingested_at", StringType()),
+    StructField("account_iban", StringType()),
+    StructField("account_currency", StringType()),
+    StructField("account_name", StringType()),
+    StructField("servicer_bic", StringType()),
+    StructField("booking_date", StringType()),
+    StructField("value_date", StringType()),
+    StructField("amount", StringType()),
+    StructField("currency", StringType()),
+    StructField("credit_debit_indicator", StringType()),
+    StructField("status", StringType()),
+    StructField("reversal_indicator", StringType()),
+    StructField("counterparty_name", StringType()),
+    StructField("counterparty_iban", StringType()),
+    StructField("counterparty_agent_bic", StringType()),
+    StructField("description", StringType()),
+    StructField("remittance_unstructured", StringType()),
+    StructField("additional_tx_info", StringType()),
+    StructField("bank_transaction_code", StringType()),
+]))
+
+# DQ conditions mirrored in both canonical_transaction expectations and quarantine filter
+_DQ_FAILURE_CONDITION = (
+    "booking_date IS NULL OR "
+    "amount <= 0 OR "
+    "credit_debit_indicator NOT IN ('CRDT', 'DBIT') OR "
+    "account_iban IS NULL OR "
+    "source_row_hash IS NULL"
+)
+
+
+@F.udf(returnType=StringType())
+def _parse_file(raw_xml: str, file_path: str, file_name: str) -> str:
+    """Parse one CAMT.053 file; returns JSON {"rows": [...], "error": null|"message"}.
+
+    Imports are inside the function body so the UDF is safe to run in Python
+    worker processes (no SparkSession captured in closure).
+    """
+    import json
+    from pipeline.parsers.abn_amro.camt053 import AbnAmroCamt053Parser
+    from pipeline.parsers.base import FileParseError
+
+    result: dict = {"rows": [], "error": None}
+    if raw_xml is None:
+        return json.dumps(result)
+
+    parser = AbnAmroCamt053Parser()
+    try:
+        parser.validate_contract(_CONTRACT_PATH, raw_xml)
+        rows = parser.parse(raw_xml, file_name)
+        for row in rows:
+            for k, v in row.items():
+                if hasattr(v, "isoformat"):
+                    row[k] = v.isoformat()
+                elif not isinstance(v, (str, int, float, bool, type(None))):
+                    row[k] = str(v)
+        result["rows"] = rows
+    except (FileParseError, ValueError) as exc:
+        result["error"] = str(exc)
+    return json.dumps(result)
 
 
 @dlt.table(
@@ -57,93 +128,61 @@ def raw_camt053():
 
 
 @dlt.table(
-    name="canonical_transaction",
-    comment="Parsed and contract-validated transactions. One row per TxDtls element. MERGE on source_row_hash.",
+    name="_parsed_camt053",
+    comment="Intermediate: UDF parse result per source file. One row per input file.",
     table_properties={"quality": "bronze"},
 )
-@dlt.expect_or_drop("booking_date_not_null", "booking_date IS NOT NULL")
-@dlt.expect_or_drop("amount_positive", "amount > 0")
-@dlt.expect_or_drop(
-    "valid_credit_debit_indicator",
-    "credit_debit_indicator IN ('CRDT', 'DBIT')",
+def _parsed_camt053():
+    raw = dlt.read_stream("raw_camt053")
+    return raw.withColumn(
+        "_parse_result",
+        _parse_file(
+            F.col("_raw_xml"),
+            F.col("source_file_path"),
+            F.col("source_file_name"),
+        ),
+    )
+
+
+@dlt.table(
+    name="file_error_log",
+    comment="Files that failed contract validation or XML parsing. One row per failed file.",
+    table_properties={"quality": "bronze"},
 )
-@dlt.expect_or_drop("account_iban_not_null", "account_iban IS NOT NULL")
-@dlt.expect_or_drop("source_row_hash_not_null", "source_row_hash IS NOT NULL")
-def canonical_transaction():
-    parser = AbnAmroCamt053Parser()
-
-    @F.udf(returnType=StringType())
-    def parse_file(raw_xml: str, file_path: str, file_name: str) -> str:
-        """Parse one CAMT.053 file and return rows as JSON; log errors to file_error_log."""
-        import json
-
-        if raw_xml is None:
-            return json.dumps([])
-        try:
-            parser.validate_contract(_CONTRACT_PATH, raw_xml)
-            rows = parser.parse(raw_xml, file_name)
-            for row in rows:
-                for k, v in row.items():
-                    if hasattr(v, "isoformat"):
-                        row[k] = v.isoformat()
-                    elif hasattr(v, "__str__") and not isinstance(v, str):
-                        row[k] = str(v)
-            return json.dumps(rows)
-        except FileParseError as exc:
-            log_file_error(
-                spark, _CATALOG, "bronze",
-                file_name, file_path, str(exc),
-                spark.conf.get("spark.databricks.pipeline.id", "unknown"),
-            )
-            return json.dumps([])
-
-    raw_df = dlt.read_stream("raw_camt053")
-
-    parsed_json = raw_df.withColumn(
-        "_parsed_json",
-        parse_file(F.col("_raw_xml"), F.col("source_file_path"), F.col("source_file_name")),
+def file_error_log():
+    pipeline_id = spark.conf.get("spark.databricks.pipeline.id", "unknown")
+    return (
+        dlt.read_stream("_parsed_camt053")
+        .filter(F.get_json_object(F.col("_parse_result"), "$.error").isNotNull())
+        .select(
+            F.col("source_file_name").alias("file_name"),
+            F.col("source_file_path").alias("file_path"),
+            F.get_json_object(F.col("_parse_result"), "$.error").alias("error_reason"),
+            F.current_timestamp().alias("error_timestamp"),
+            F.lit(pipeline_id).alias("pipeline_run_id"),
+        )
     )
 
-    from pyspark.sql.types import (
-        ArrayType, DateType, DecimalType, MapType, StringType, StructField, StructType, TimestampType, BooleanType, IntegerType
+
+@dlt.table(
+    name="_all_canonical_candidates",
+    comment="Intermediate: all successfully-parsed rows before DQ gating.",
+    table_properties={"quality": "bronze"},
+)
+def _all_canonical_candidates():
+    valid = (
+        dlt.read_stream("_parsed_camt053")
+        .filter(F.get_json_object(F.col("_parse_result"), "$.error").isNull())
     )
-
-    tx_schema = ArrayType(StructType([
-        StructField("source_row_hash", StringType()),
-        StructField("transaction_ref", StringType()),
-        StructField("end_to_end_id", StringType()),
-        StructField("mandate_id", StringType()),
-        StructField("tx_idx_in_entry", StringType()),
-        StructField("source_bank", StringType()),
-        StructField("source_format", StringType()),
-        StructField("source_contract_version", StringType()),
-        StructField("source_schema_version", StringType()),
-        StructField("statement_id", StringType()),
-        StructField("source_file_name", StringType()),
-        StructField("ingested_at", StringType()),
-        StructField("account_iban", StringType()),
-        StructField("account_currency", StringType()),
-        StructField("account_name", StringType()),
-        StructField("servicer_bic", StringType()),
-        StructField("booking_date", StringType()),
-        StructField("value_date", StringType()),
-        StructField("amount", StringType()),
-        StructField("currency", StringType()),
-        StructField("credit_debit_indicator", StringType()),
-        StructField("status", StringType()),
-        StructField("reversal_indicator", StringType()),
-        StructField("counterparty_name", StringType()),
-        StructField("counterparty_iban", StringType()),
-        StructField("counterparty_agent_bic", StringType()),
-        StructField("description", StringType()),
-        StructField("remittance_unstructured", StringType()),
-        StructField("additional_tx_info", StringType()),
-        StructField("bank_transaction_code", StringType()),
-    ]))
-
-    exploded = (
-        parsed_json
-        .withColumn("_tx_array", F.from_json(F.col("_parsed_json"), tx_schema))
+    return (
+        valid
+        .withColumn(
+            "_tx_array",
+            F.from_json(
+                F.get_json_object(F.col("_parse_result"), "$.rows"),
+                _TX_SCHEMA,
+            ),
+        )
         .withColumn("_tx", F.explode(F.col("_tx_array")))
         .select(
             F.col("_tx.source_row_hash"),
@@ -179,4 +218,44 @@ def canonical_transaction():
         )
     )
 
-    return exploded
+
+@dlt.table(
+    name="canonical_transaction",
+    comment="Parsed and DQ-validated transactions. One row per TxDtls element passing all expectations.",
+    table_properties={"quality": "bronze"},
+)
+@dlt.expect_or_drop("booking_date_not_null", "booking_date IS NOT NULL")
+@dlt.expect_or_drop("amount_positive", "amount > 0")
+@dlt.expect_or_drop(
+    "valid_credit_debit_indicator",
+    "credit_debit_indicator IN ('CRDT', 'DBIT')",
+)
+@dlt.expect_or_drop("account_iban_not_null", "account_iban IS NOT NULL")
+@dlt.expect_or_drop("source_row_hash_not_null", "source_row_hash IS NOT NULL")
+def canonical_transaction():
+    return dlt.read_stream("_all_canonical_candidates")
+
+
+@dlt.table(
+    name="quarantine_transaction",
+    comment="Rows that failed at least one DQ expectation. Includes failure_reason for observability.",
+    table_properties={"quality": "bronze"},
+)
+def quarantine_transaction():
+    return (
+        dlt.read_stream("_all_canonical_candidates")
+        .filter(_DQ_FAILURE_CONDITION)
+        .withColumn(
+            "failure_reason",
+            F.expr(
+                "CASE"
+                " WHEN booking_date IS NULL THEN 'booking_date_not_null'"
+                " WHEN amount <= 0 THEN 'amount_positive'"
+                " WHEN credit_debit_indicator NOT IN ('CRDT', 'DBIT') THEN 'valid_credit_debit_indicator'"
+                " WHEN account_iban IS NULL THEN 'account_iban_not_null'"
+                " WHEN source_row_hash IS NULL THEN 'source_row_hash_not_null'"
+                " ELSE 'unknown'"
+                " END"
+            ),
+        )
+    )

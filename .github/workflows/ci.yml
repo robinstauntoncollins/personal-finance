@@ -85,17 +85,16 @@ jobs:
         working-directory: dbt/
         run: dbt deps
 
-      - name: dbt compile (parse check)
+      - name: dbt parse (syntax check)
         working-directory: dbt/
         env:
-          DBT_PROFILES_DIR: .
-          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
-          DBT_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
-          DATABRICKS_WAREHOUSE_ID_DEV: ${{ secrets.DATABRICKS_WAREHOUSE_ID_DEV }}
+          # Stub values — dbt parse validates SQL syntax without connecting to a warehouse
+          DATABRICKS_HOST: https://ci.example.databricks.com
+          DBT_TOKEN: ci-stub
+          DATABRICKS_WAREHOUSE_ID_DEV: ci-stub
         run: |
-          # Copy example profile for compile (no live warehouse needed for parse check)
           cp profiles.yml.example profiles.yml
-          dbt compile --profiles-dir . --target dev || echo "Compile skipped (no live warehouse in CI)"
+          dbt parse --profiles-dir . --target dev
 
   bundle-validate:
     name: Bundle Validate
