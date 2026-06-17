@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<BkToCstmrStmt xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02">
+  <GrpHdr>
+    <MsgId>MSG-TEST-001</MsgId>
+    <CreDtTm>2024-01-16T00:00:00</CreDtTm>
+  </GrpHdr>
+  <Stmt>
+    <Id>STMT-2024-01</Id>
+    <Acct>
+      <Id>
+        <IBAN>NL91ABNA0417164300</IBAN>
+      </Id>
+      <Ccy>EUR</Ccy>
+      <Nm>Test Account</Nm>
+      <Svcr>
+        <FinInstnId>
+          <BIC>ABNANL2A</BIC>
+        </FinInstnId>
+      </Svcr>
+    </Acct>
+    <Ntry>
+      <NtryRef>REF001</NtryRef>
+      <Amt Ccy="EUR">42.50</Amt>
+      <CdtDbtInd>DBIT</CdtDbtInd>
+      <Sts>
+        <Cd>BOOK</Cd>
+      </Sts>
+      <BookgDt>
+        <Dt>2024-01-15</Dt>
+      </BookgDt>
+      <ValDt>
+        <Dt>2024-01-15</Dt>
+      </ValDt>
+      <BkTxCd>
+        <Domn>
+          <Cd>PMNT</Cd>
+          <Fmly>
+            <Cd>ICDT</Cd>
+            <SubFmlyCd>DMCT</SubFmlyCd>
+          </Fmly>
+        </Domn>
+      </BkTxCd>
+      <NtryDtls>
+        <TxDtls>
+          <Refs>
+            <EndToEndId>E2E-001</EndToEndId>
+          </Refs>
+          <RltdPties>
+            <Cdtr>
+              <Nm>Albert Heijn 1234</Nm>
+            </Cdtr>
+            <CdtrAcct>
+              <Id>
+                <IBAN>NL20INGB0001234567</IBAN>
+              </Id>
+            </CdtrAcct>
+          </RltdPties>
+          <RmtInf>
+            <Ustrd>Boodschappen week 3</Ustrd>
+          </RmtInf>
+        </TxDtls>
+      </NtryDtls>
+      <AddtlNtryInf>Albert Heijn 1234</AddtlNtryInf>
+    </Ntry>
+  </Stmt>
+</BkToCstmrStmt>

@@ -1,0 +1,8 @@
+targets:
+  prod:
+    mode: production
+    variables:
+      catalog: prod_personal_finance
+      prefix: prod
+      volume_path: /Volumes/prod_personal_finance/ingestion/camt053/
+      checkpoint_path: dbfs:/autoloader/prod/camt053/

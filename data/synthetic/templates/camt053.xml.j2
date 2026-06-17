@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<BkToCstmrStmt xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02">
+  <GrpHdr>
+    <MsgId>{{ msg_id }}</MsgId>
+    <CreDtTm>{{ created_dt }}</CreDtTm>
+  </GrpHdr>
+  <Stmt>
+    <Id>{{ statement_id }}</Id>
+    <CreDtTm>{{ created_dt }}</CreDtTm>
+    <FrToDt>
+      <FrDtTm>{{ from_dt }}</FrDtTm>
+      <ToDtTm>{{ to_dt }}</ToDtTm>
+    </FrToDt>
+    <Acct>
+      <Id>
+        <IBAN>{{ account_iban }}</IBAN>
+      </Id>
+      <Ccy>{{ currency }}</Ccy>
+      <Nm>{{ account_name }}</Nm>
+      <Svcr>
+        <FinInstnId>
+          <BIC>{{ servicer_bic }}</BIC>
+        </FinInstnId>
+      </Svcr>
+    </Acct>
+{% for entry in entries %}
+    <Ntry>
+{% if entry.ntry_ref %}
+      <NtryRef>{{ entry.ntry_ref }}</NtryRef>
+{% endif %}
+{% if entry.amount is not none %}
+      <Amt Ccy="{{ entry.currency }}">{{ "%.2f"|format(entry.amount) }}</Amt>
+{% endif %}
+{% if entry.credit_debit_indicator %}
+      <CdtDbtInd>{{ entry.credit_debit_indicator }}</CdtDbtInd>
+{% endif %}
+      <RvslInd>false</RvslInd>
+      <Sts>
+        <Cd>BOOK</Cd>
+      </Sts>
+{% if entry.booking_date %}
+      <BookgDt>
+        <Dt>{{ entry.booking_date }}</Dt>
+      </BookgDt>
+      <ValDt>
+        <Dt>{{ entry.value_date or entry.booking_date }}</Dt>
+      </ValDt>
+{% endif %}
+{% if entry.bank_transaction_code %}
+      <BkTxCd>
+        <Domn>
+          <Cd>{{ entry.bank_transaction_code.split('/')[0] }}</Cd>
+          <Fmly>
+            <Cd>{{ entry.bank_transaction_code.split('/')[1] if '/' in entry.bank_transaction_code else 'ICDT' }}</Cd>
+            <SubFmlyCd>{{ entry.bank_transaction_code.split('/')[2] if entry.bank_transaction_code.count('/') >= 2 else 'DMCT' }}</SubFmlyCd>
+          </Fmly>
+        </Domn>
+      </BkTxCd>
+{% endif %}
+      <NtryDtls>
+        <TxDtls>
+          <Refs>
+            <EndToEndId>{{ entry.end_to_end_id or 'NOTPROVIDED' }}</EndToEndId>
+{% if entry.mandate_id %}
+            <MndtId>{{ entry.mandate_id }}</MndtId>
+{% endif %}
+          </Refs>
+          <RltdPties>
+{% if entry.credit_debit_indicator == 'DBIT' %}
+{% if entry.counterparty_name %}
+            <Cdtr>
+              <Nm>{{ entry.counterparty_name }}</Nm>
+            </Cdtr>
+{% endif %}
+{% if entry.counterparty_iban %}
+            <CdtrAcct>
+              <Id>
+                <IBAN>{{ entry.counterparty_iban }}</IBAN>
+              </Id>
+            </CdtrAcct>
+{% endif %}
+{% else %}
+{% if entry.counterparty_name %}
+            <Dbtr>
+              <Nm>{{ entry.counterparty_name }}</Nm>
+            </Dbtr>
+{% endif %}
+{% if entry.counterparty_iban %}
+            <DbtrAcct>
+              <Id>
+                <IBAN>{{ entry.counterparty_iban }}</IBAN>
+              </Id>
+            </DbtrAcct>
+{% endif %}
+{% endif %}
+          </RltdPties>
+{% if entry.remittance_unstructured %}
+          <RmtInf>
+            <Ustrd>{{ entry.remittance_unstructured }}</Ustrd>
+          </RmtInf>
+{% endif %}
+{% if entry.additional_tx_info %}
+          <AddtlTxInf>{{ entry.additional_tx_info }}</AddtlTxInf>
+{% endif %}
+        </TxDtls>
+      </NtryDtls>
+{% if entry.description %}
+      <AddtlNtryInf>{{ entry.description }}</AddtlNtryInf>
+{% endif %}
+    </Ntry>
+{% endfor %}
+  </Stmt>
+</BkToCstmrStmt>

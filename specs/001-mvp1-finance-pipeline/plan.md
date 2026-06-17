@@ -265,7 +265,7 @@ See [research.md](research.md) for full rationale.
 | data-model.md | ✅ Complete | `specs/001-mvp1-finance-pipeline/data-model.md` |
 | contracts/abn_amro_camt053_v1.0.yaml | ✅ Complete | `contracts/` (repo root — authoritative runtime location) |
 | quickstart.md | ✅ Complete | `specs/001-mvp1-finance-pipeline/quickstart.md` |
-| tasks.md | ⏳ Next | Run `/speckit-tasks` |
+| tasks.md | ✅ Complete | `specs/001-mvp1-finance-pipeline/tasks.md` |
 
 ---
 

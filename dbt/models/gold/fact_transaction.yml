@@ -1,0 +1,195 @@
+version: 2
+
+models:
+  - name: fact_transaction
+    description: >
+      Primary fact table. Grain: one row per unique real-world financial transaction,
+      deduplicated across files by transaction_natural_key. Overlapping CAMT.053 exports
+      (two date ranges covering the same period) are handled transparently — bronze
+      retains all rows for full provenance while fact_transaction shows each transaction
+      exactly once. Retroactively re-categorized on every dbt run.
+    config:
+      contract:
+        enforced: true
+    meta:
+      domain: personal_finance
+      layer: gold
+      stereotype: fact
+      grain: one row per unique real-world transaction (transaction_natural_key); cross-file duplicates deduplicated at transform time
+      sensitivity: sensitive
+      owner: operator
+      update_strategy: merge
+      refresh_cadence: on_demand
+
+    tests:
+      - dbt_utils.expression_is_true:
+          expression: "amount >= 0"
+          config:
+            severity: error
+
+    columns:
+      - name: transaction_sk
+        description: "Surrogate key — MD5(transaction_natural_key)."
+        data_type: string
+        constraints:
+          - type: not_null
+        meta:
+          stereotype: surrogate_key
+      - name: transaction_natural_key
+        description: >
+          Cross-file deduplication key. SHA-256 of
+          (account_iban|booking_date|amount|credit_debit_indicator|ntry_ref|end_to_end_id).
+          File-independent and stable across re-runs. MERGE key.
+        data_type: string
+        constraints:
+          - type: not_null
+          - type: unique
+        meta:
+          stereotype: business_key
+        tests:
+          - unique
+          - not_null
+      - name: source_row_hash
+        description: "File-scoped hash of the winning canonical row (earliest ingested_at). Traces back to bronze."
+        data_type: string
+        meta:
+          stereotype: audit
+      - name: account_sk
+        description: "Foreign key to silver.dim_account."
+        data_type: string
+        constraints:
+          - type: not_null
+        meta:
+          stereotype: foreign_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_account')
+              field: account_sk
+      - name: date_sk
+        description: "Foreign key to silver.dim_date (booking_date as DATE)."
+        data_type: date
+        constraints:
+          - type: not_null
+        meta:
+          stereotype: foreign_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_date')
+              field: date_sk
+      - name: category_sk
+        description: "Foreign key to silver.dim_category. Never null — defaults to 'Uncategorized'."
+        data_type: string
+        constraints:
+          - type: not_null
+        meta:
+          stereotype: foreign_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_category')
+              field: category_sk
+      - name: booking_date
+        description: "Date the transaction was booked (denormalized for query convenience)."
+        data_type: date
+        constraints:
+          - type: not_null
+        meta:
+          stereotype: degenerate_dimension
+        tests:
+          - not_null
+      - name: value_date
+        description: "Value date (interest calculation date)."
+        data_type: date
+        meta:
+          stereotype: attribute
+      - name: signed_amount
+        description: "Positive = inflow (CRDT), negative = outflow (DBIT), EUR in MVP-1."
+        data_type: decimal(18,2)
+        constraints:
+          - type: not_null
+        meta:
+          stereotype: measure
+      - name: amount
+        description: "Transaction magnitude (always positive)."
+        data_type: decimal(18,2)
+        constraints:
+          - type: not_null
+        meta:
+          stereotype: measure
+        tests:
+          - not_null
+      - name: currency
+        description: "Transaction currency ('EUR' in MVP-1)."
+        data_type: string
+        meta:
+          stereotype: attribute
+      - name: credit_debit_indicator
+        description: "'CRDT' = money in; 'DBIT' = money out."
+        data_type: string
+        constraints:
+          - type: not_null
+        meta:
+          stereotype: attribute
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['CRDT', 'DBIT']
+      - name: counterparty_name
+        description: "Counterparty display name."
+        data_type: string
+        meta:
+          stereotype: attribute
+      - name: counterparty_iban
+        description: "Counterparty IBAN. PII — account number."
+        data_type: string
+        meta:
+          stereotype: attribute
+          pii_category: account_number
+          sensitivity: pii
+      - name: description
+        description: "Free-text entry description — primary categorization input."
+        data_type: string
+        meta:
+          stereotype: attribute
+      - name: remittance_unstructured
+        description: "Unstructured remittance information."
+        data_type: string
+        meta:
+          stereotype: attribute
+      - name: bank_transaction_code
+        description: "Concatenated bank transaction code."
+        data_type: string
+        meta:
+          stereotype: attribute
+      - name: is_categorized
+        description: "False when category is 'Uncategorized' — useful for data quality monitoring."
+        data_type: boolean
+        meta:
+          stereotype: attribute
+      - name: reversal_indicator
+        description: "True if this entry reverses a previous transaction."
+        data_type: boolean
+        meta:
+          stereotype: attribute
+      - name: source_bank
+        description: "Bank source identifier ('abn_amro')."
+        data_type: string
+        meta:
+          stereotype: attribute
+      - name: source_file_name
+        description: "Filename of the winning canonical row — traces to bronze."
+        data_type: string
+        meta:
+          stereotype: audit
+      - name: ingested_at
+        description: "ingested_at of the winning canonical row."
+        data_type: timestamp
+        meta:
+          stereotype: audit
+      - name: dbt_updated_at
+        description: "Timestamp of the last dbt run that touched this row."
+        data_type: timestamp
+        meta:
+          stereotype: audit

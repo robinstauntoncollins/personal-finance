@@ -1,0 +1,95 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: >
+      Calendar date dimension. Pre-populated from 2017-01-01 to 2030-12-31 using
+      dbt_utils.date_spine. One row per calendar day. Rebuilt as a full table on
+      each dbt run (~5,000 rows, negligible cost).
+    config:
+      contract:
+        enforced: true
+    meta:
+      domain: personal_finance
+      layer: silver
+      stereotype: dimension
+      grain: one row per calendar day
+      sensitivity: public
+      owner: operator
+      update_strategy: table
+      refresh_cadence: on_demand
+
+    columns:
+      - name: date_sk
+        description: "Surrogate key — the date itself (DATE type). Stable and human-readable."
+        data_type: date
+        constraints:
+          - type: not_null
+          - type: unique
+        meta:
+          stereotype: surrogate_key
+        tests:
+          - unique
+          - not_null
+      - name: full_date
+        description: "Calendar date."
+        data_type: date
+        constraints:
+          - type: not_null
+        meta:
+          stereotype: business_key
+      - name: year
+        description: "Calendar year (e.g. 2024)."
+        data_type: int
+        meta:
+          stereotype: attribute
+      - name: month
+        description: "Calendar month number (1–12)."
+        data_type: int
+        meta:
+          stereotype: attribute
+      - name: month_name
+        description: "Month display name (e.g. 'January')."
+        data_type: string
+        meta:
+          stereotype: attribute
+      - name: quarter
+        description: "Calendar quarter (1–4)."
+        data_type: int
+        meta:
+          stereotype: attribute
+      - name: quarter_name
+        description: "Quarter display name (e.g. 'Q1')."
+        data_type: string
+        meta:
+          stereotype: attribute
+      - name: week_number
+        description: "ISO week number."
+        data_type: int
+        meta:
+          stereotype: attribute
+      - name: day_of_week
+        description: "ISO day of week: Monday=1, Tuesday=2, ..., Sunday=7."
+        data_type: int
+        meta:
+          stereotype: attribute
+      - name: day_name
+        description: "Day display name (e.g. 'Monday')."
+        data_type: string
+        meta:
+          stereotype: attribute
+      - name: is_weekend
+        description: "True if Saturday or Sunday."
+        data_type: boolean
+        meta:
+          stereotype: attribute
+      - name: is_month_start
+        description: "True if the first day of the month."
+        data_type: boolean
+        meta:
+          stereotype: attribute
+      - name: is_month_end
+        description: "True if the last day of the month."
+        data_type: boolean
+        meta:
+          stereotype: attribute

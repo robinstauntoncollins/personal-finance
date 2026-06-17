@@ -1,0 +1,80 @@
+version: 2
+
+models:
+  - name: dim_account
+    description: >
+      Account dimension — one row per unique IBAN. SCD Type 1: attributes are
+      overwritten on change, no history kept. Covers the operator's own accounts
+      as seen in CAMT.053 statement account fields.
+    config:
+      contract:
+        enforced: true
+    meta:
+      domain: personal_finance
+      layer: silver
+      stereotype: dimension
+      grain: one row per unique account IBAN
+      sensitivity: sensitive
+      owner: operator
+      update_strategy: merge
+      refresh_cadence: on_demand
+
+    columns:
+      - name: account_sk
+        description: "Surrogate key — MD5(account_iban)."
+        data_type: string
+        constraints:
+          - type: not_null
+        meta:
+          stereotype: surrogate_key
+      - name: account_iban
+        description: "IBAN of the statement account. Business key. NOT NULL."
+        data_type: string
+        constraints:
+          - type: not_null
+          - type: unique
+        meta:
+          stereotype: business_key
+        tests:
+          - unique
+          - not_null
+      - name: account_currency
+        description: "Default account currency (EUR for ABN AMRO NL accounts)."
+        data_type: string
+        meta:
+          stereotype: attribute
+      - name: account_name
+        description: "Bank-provided account display name."
+        data_type: string
+        meta:
+          stereotype: attribute
+      - name: servicer_bic
+        description: "Bank BIC code."
+        data_type: string
+        meta:
+          stereotype: attribute
+      - name: bank_name
+        description: "Human-readable bank name derived from servicer_bic."
+        data_type: string
+        meta:
+          stereotype: attribute
+      - name: account_type
+        description: "Account type ('current' or 'savings'). Defaults to 'current' in MVP-1."
+        data_type: string
+        meta:
+          stereotype: attribute
+      - name: first_seen_date
+        description: "Date of the earliest transaction in this account."
+        data_type: date
+        meta:
+          stereotype: attribute
+      - name: last_seen_date
+        description: "Date of the most recent transaction in this account."
+        data_type: date
+        meta:
+          stereotype: attribute
+      - name: dbt_updated_at
+        description: "Timestamp of the last dbt run that touched this row."
+        data_type: timestamp
+        meta:
+          stereotype: audit
