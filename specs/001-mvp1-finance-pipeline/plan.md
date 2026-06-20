@@ -10,7 +10,7 @@
 
 ## Summary
 
-Build a complete personal finance data pipeline on Databricks Free Edition: ABN AMRO CAMT.053 XML files are dropped into a Databricks Volume, automatically ingested via Lakeflow Spark Declarative Pipelines (Auto Loader + plugin parser), validated against a checked-in source contract, transformed by dbt into a Kimball star schema, and visualized in a Databricks AI/BI Dashboard showing spending by category over time. The pipeline is event-driven (5-minute SLA), idempotent (Auto Loader checkpoint prevents file reprocessing; `source_row_hash` is used for cross-file dedup in `fact_transaction`), DQ-gated at every layer, and deployed to isolated dev and prod environments via Databricks Asset Bundles and GitHub Actions CI. A seeded synthetic CAMT.053 generator makes the repo runnable by any stranger with a Databricks Free Edition account. Three ADRs document architecture, schema evolution, and secrets management.
+Build a complete personal finance data pipeline on Databricks Free Edition: ABN AMRO CAMT.053 XML files are dropped into a Databricks Volume, automatically ingested via Lakeflow Spark Declarative Pipelines (Auto Loader + plugin parser), validated against a checked-in source contract, transformed by dbt into a Kimball star schema, and visualized in a Databricks AI/BI Dashboard showing spending by category over time. The pipeline is event-driven (file-arrival trigger; fires within seconds of file drop, batching files within a 60-second window into one run), idempotent (Auto Loader checkpoint prevents file reprocessing; `source_row_hash` is used for cross-file dedup in `fact_transaction`), DQ-gated at every layer, and deployed to isolated dev and prod environments via Databricks Asset Bundles and GitHub Actions CI. A seeded synthetic CAMT.053 generator makes the repo runnable by any stranger with a Databricks Free Edition account. Three ADRs document architecture, schema evolution, and secrets management.
 
 ---
 
@@ -42,7 +42,7 @@ Build a complete personal finance data pipeline on Databricks Free Edition: ABN 
 
 **Project Type**: Data pipeline / cloud data platform
 
-**Performance Goals**: SC-011 — file drop to dashboard visibility under 5 minutes under normal operating conditions. Latency budget: schedule wait (0–5 min) + Lakeflow run (~1–2 min typical, ~3–5 min cold-start) + dbt SQL Warehouse run (~1 min). Worst-case on cold Free Edition Job Compute may reach 7–10 min; this is a Free Edition constraint, not a design flaw. SC-011 is a best-effort target: the pipeline is designed to minimise latency and the spirit of the requirement ("minutes, not hours") is satisfied. Document this caveat in the README and ADR-001.
+**Performance Goals**: SC-011 — file drop to dashboard visibility under 5 minutes under normal operating conditions. Latency budget: file_arrival trigger latency (~0–5 s) + Lakeflow run (~1–2 min typical, ~3–5 min cold-start on serverless) + dbt SQL Warehouse run (~1 min). SC-011 is comfortably achievable on a warm serverless pipeline; cold-start on Free Edition serverless may reach 5–7 min. SC-011 is a best-effort target: the pipeline is designed to minimise latency and the spirit of the requirement ("minutes, not hours") is satisfied. Document this caveat in the README and ADR-001.
 
 **Constraints**:
 - All compute on Databricks Free Edition (Job Compute clusters; no All-Purpose Compute for Lakeflow)
@@ -145,7 +145,7 @@ databricks/                         # Databricks Asset Bundle
 ├── databricks.yml
 ├── resources/
 │   ├── pipeline.yml                # Lakeflow pipeline (TRIGGERED mode)
-│   ├── workflow.yml                # Workflow with 5-minute schedule trigger
+│   ├── workflow.yml                # Workflow with file_arrival trigger on Volume path
 │   └── dashboard.yml              # AI/BI Dashboard (Lakeview YAML)
 └── targets/
     ├── dev.yml
@@ -224,7 +224,7 @@ flowchart LR
     end
 
     A -->|manual upload| B
-    B -->|5-min Workflow trigger| C
+    B -->|file_arrival trigger| C
     C --> D
     D --> E
     E -->|valid| F
@@ -247,7 +247,7 @@ See [research.md](research.md) for full rationale.
 
 | Decision | Choice |
 |----------|--------|
-| Pipeline trigger | Lakeflow TRIGGERED + Databricks Workflow at 5-min schedule; Workflow task DAG: `task-ingest` (pipeline_task → Lakeflow, 5-min schedule) → `task-transform` (dbt_task → `dbt run --select staging.* silver.* gold.*`, depends_on task-ingest) |
+| Pipeline trigger | Lakeflow TRIGGERED + Databricks Workflow with `file_arrival` trigger on Volume path (`min_time_between_triggers_seconds: 60`); Workflow task DAG: `task-ingest` (pipeline_task → Lakeflow) → `task-transform` (dbt_task → `dbt run --select staging.* silver.* gold.*`, depends_on task-ingest) |
 | CI auth | OAuth M2M service principal; PAT fallback (verify on Free Edition — R-002) |
 | Category assignment | dbt seed (category_rules.csv) + REGEXP_LIKE SQL at transform time (retroactive) |
 | dbt adapter | dbt-databricks; SQL Starter Warehouse; UC three-level namespace |

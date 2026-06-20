@@ -2,11 +2,12 @@ resources:
   jobs:
     personal_finance_trigger:
       name: ${var.prefix}-personal-finance-trigger
-      description: "5-minute schedule trigger for the personal finance pipeline + dbt transformation."
+      description: "Event-driven pipeline — fires automatically when a new CAMT file lands in the ingestion Volume."
 
-      schedule:
-        quartz_cron_expression: "0 0/5 * * * ?"
-        timezone_id: Europe/Amsterdam
+      trigger:
+        file_arrival:
+          url: ${var.volume_path}
+          min_time_between_triggers_seconds: 60
         pause_status: UNPAUSED
 
       email_notifications:

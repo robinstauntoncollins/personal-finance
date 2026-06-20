@@ -153,7 +153,7 @@ As the operator or a reviewer of the portfolio, I can explore the data model thr
 - ABN AMRO is the sole bank source for MVP-1; additional bank parsers are future scope.
 - The operator is the only user of the system; no multi-user access, authentication, or authorization layer is in scope (Constitution Principle IV).
 - Category rules are maintained as committed configuration files; no UI for category management is in scope for MVP-1.
-- Historical CAMT.053 exports can be bulk-loaded by placing all files in the ingestion location. Idempotency is enforced at the record level: the system always processes all available files but deduplicates using each transaction's stable unique source key, so re-running or re-dropping a file never produces duplicate fact rows.
+- Historical CAMT.053 exports can be bulk-loaded by placing all files in the ingestion location. Idempotency is enforced at the record level: the system always processes all available files but deduplicates using each transaction's stable unique source key, so re-running or re-dropping a file never produces duplicate fact rows. Files dropped within a 60-second window are batched into a single pipeline run; files dropped more than 60 seconds apart each trigger their own run.
 - EUR is the reporting currency. Currency conversion from non EUR transactions to EUR using public conversion sources for the transaction date is not in scope for MVP-1 but will be a feature in the future.
 - The spending dashboard is accessible only within the operator's workspace; no public embedding or external access is required.
 - Synthetic data is generated from scratch using a seeded, deterministic generator; it is never derived from, anonymized from, or based on real financial exports.
@@ -167,5 +167,9 @@ As the operator or a reviewer of the portfolio, I can explore the data model thr
 
 - Q: When a category rule is updated, what should happen to transactions already processed under the old rule? → A: Re-categorize all historical transactions automatically on the next pipeline run (fully retroactive, no manual step).
 - Q: When the same CAMT.053 file is re-dropped or the pipeline is re-triggered, how is idempotency enforced? → A: Record-level deduplication using a stable unique key from each source record; no file-level tracking.
-- Q: How is the pipeline triggered? → A: Event-driven — pipeline starts automatically when a file lands; operator drops a file and sees dashboard results within a few minutes, no additional action required.
+- Q: How is the pipeline triggered? → A: File-arrival trigger — a Databricks Workflow with a `file_arrival` trigger on the ingestion Volume path fires automatically when a new CAMT file is uploaded. No scheduled cron; the operator drops a file and the pipeline starts within seconds, with dashboard results visible within a few minutes. No additional action required.
 - Q: When a file cannot be parsed at all, what should the system do? → A: Log to a file-level error store (filename, error reason, timestamp), trigger an alert, and continue processing remaining files — the bad file does not halt the pipeline.
+
+### Session 2026-06-20
+
+- Q: What is the intended trigger behaviour when multiple CAMT files are dropped at once (bulk historical load)? → A: Batch files dropped within a 60-second window into one pipeline run; `file_arrival` trigger configured with `min_time_between_triggers_seconds: 60`. Files dropped more than 60 seconds apart each fire their own run.

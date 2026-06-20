@@ -11,8 +11,7 @@
 The personal-finance pipeline must ingest ABN AMRO CAMT.053 XML exports from a Databricks Volume, transform them into a Kimball star schema, and make spending data visible on a dashboard. The target compute environment is **Databricks Free Edition**, which has significant constraints:
 
 - No persistent All-Purpose Compute (would exhaust DBU limits quickly)
-- Job Compute only for automated workloads
-- No file-arrival Workflow triggers (paid tier feature)
+- Serverless compute for automated workloads (Job Compute not available on Free Edition)
 
 The pipeline must also satisfy SC-011: transactions visible on the dashboard within **5 minutes** of a file being dropped (best-effort target).
 
@@ -20,7 +19,9 @@ The pipeline must also satisfy SC-011: transactions visible on the dashboard wit
 
 ## Decision
 
-**Use Lakeflow Spark Declarative Pipelines in TRIGGERED mode, driven by a Databricks Workflow on a 5-minute cron schedule.**
+**Use Lakeflow Spark Declarative Pipelines in TRIGGERED mode, driven by a Databricks Workflow with a `file_arrival` trigger on the ingestion Volume path (`min_time_between_triggers_seconds: 60`).**
+
+The trigger fires automatically within seconds of a new CAMT file landing in the Volume. Files dropped within a 60-second window are batched into a single pipeline run; files dropped more than 60 seconds apart each fire their own run. No polling occurs when no new files are present.
 
 The Workflow task DAG:
 1. `task-ingest` — pipeline_task → Lakeflow pipeline (TRIGGERED, processes new files only via Auto Loader checkpoint)
@@ -68,7 +69,7 @@ flowchart LR
     end
 
     A -->|manual upload| B
-    B -->|5-min Workflow trigger| C
+    B -->|file_arrival trigger| C
     C --> D
     D --> E
     E -->|valid| F
@@ -89,12 +90,12 @@ flowchart LR
 
 | Step | Best-case | Worst-case (cold) |
 |------|-----------|-------------------|
-| Schedule wait | 0–5 min | 5 min |
-| Lakeflow pipeline run | 1–2 min | 3–5 min (cold cluster start) |
+| `file_arrival` trigger latency | ~0–5 s | ~5 s |
+| Lakeflow pipeline run | 1–2 min | 3–5 min (serverless cold-start) |
 | dbt SQL Warehouse run | ~1 min | ~1–2 min |
-| **Total** | **2–8 min** | **7–12 min** |
+| **Total** | **2–3 min** | **4–7 min** |
 
-SC-011 is a **best-effort 5-minute target**. Cold-start on Free Edition Job Compute may reach 7–12 minutes. This is a platform constraint, not a design flaw. The spirit of the requirement — "minutes, not hours" — is satisfied. Document in README.
+SC-011 is a **best-effort 5-minute target**. Cold-start on Free Edition serverless may reach 5–7 minutes. This is a platform constraint, not a design flaw. The spirit of the requirement — "minutes, not hours" — is satisfied. Document in README.
 
 ---
 
@@ -103,6 +104,6 @@ SC-011 is a **best-effort 5-minute target**. Cold-start on Free Edition Job Comp
 | Option | Reason Rejected |
 |--------|----------------|
 | Continuous DLT pipeline | Requires long-lived All-Purpose Compute; prohibitively expensive on Free Edition |
-| File-arrival Workflow trigger | Available in paid tiers only; unreliable on Free Edition |
-| Manual trigger only | Violates FR-018 (automatic processing) and SC-011 |
-| External orchestrator (Airflow, etc.) | Violates Constitution V (all-on-platform) |
+| 5-minute cron schedule | Polls regardless of file activity; adds up to 5-minute unnecessary latency on every cycle even when no new files exist; wastes compute on empty runs |
+| Manual trigger only | Violates FR-018 (automatic processing on file arrival) and SC-011 (no operator action beyond file drop) |
+| External orchestrator (Airflow, etc.) | Violates Constitution Principle V (all-on-platform) |
