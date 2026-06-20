@@ -20,7 +20,17 @@
 
 **Language/Version**: [e.g., Python 3.11, Swift 5.9, Rust 1.75 or NEEDS CLARIFICATION]
 
-**Primary Dependencies**: [e.g., FastAPI, UIKit, LLVM or NEEDS CLARIFICATION]
+**Toolchain Registry**: External CLI tools and system dependencies used in scripts, CI, and
+docs. This table is the single source of truth — every task that references a tool must use
+the install method and version recorded here. The install method must be capable of
+satisfying the version constraint (e.g. `pip install` cannot satisfy `≥ 0.200` for a tool
+whose PyPI package tops out at `0.18.x`).
+
+| Tool | Install method | Version constraint | Verify command |
+|------|---------------|-------------------|----------------|
+| [e.g., databricks CLI] | [e.g., curl install.sh — NOT pip] | [e.g., ≥ 0.200] | [e.g., databricks --version] |
+
+**Primary Dependencies**: [Python packages and libraries, e.g., FastAPI, UIKit, LLVM or NEEDS CLARIFICATION]
 
 **Storage**: [if applicable, e.g., PostgreSQL, CoreData, files or N/A]
 
@@ -40,7 +50,36 @@
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+Confirm the plan complies with each principle in `.specify/memory/constitution.md` (v1.2.0).
+Mark PASS / N/A / VIOLATION; every VIOLATION needs a row in Complexity Tracking.
+
+- [ ] **I. Dual Mandate** — serves both family-finance utility and portfolio credibility.
+- [ ] **II. Data Privacy / Public-Private Split** — no real data, credentials, PII, or
+      secret values committed; secrets referenced by scope/key name only.
+- [ ] **III. Reproducible by Strangers** — runs on Databricks Free Edition with zero
+      maintainer secrets, using committed synthetic data.
+- [ ] **IV. Single Operator, Owner-as-Data** — no multi-user/auth; no named-relationship
+      domain entities.
+- [ ] **V. All-on-Platform, Coherently** — no external infra; tooling coherent with the
+      locked stack (or ADR'd); reuse UC/dbt capabilities, don't rebuild them.
+- [ ] **VI. Metadata-Driven** — banks/parsers/rules/assumptions/budgets in metadata, not
+      hard-coded; models self-describing (every model/column has description + `meta:`).
+- [ ] **VII. Contracts, Idempotency & Schema Evolution** — components idempotent; contracts
+      enforced; breaking change = version bump + ADR.
+- [ ] **VIII. Data Quality at Every Layer** — Lakeflow expectations + dbt tests/Elementary;
+      DQ demonstrable on synthetic + fault fixtures.
+- [ ] **IX. Environment Separation & UC Governance** — dev/prod catalogs (no staging); UC
+      lineage/tags/owners/glossary respected.
+- [ ] **X. Documentation & Spec-Driven Development** — docs/ADRs are deliverables;
+      `.specify/` preserved.
+- [ ] **XI. Internationalization Defaults** — original + EUR currency; locale (`,`,
+      `YYYY-MM-DD`) explicit; tax parameterized by country.
+- [ ] **XII. Kimball Dimensional Modelling** — star schemas (or ADR'd departure).
+- [ ] **XIII. Scoped to Purpose** — serves the dual mandate; no generic-framework /
+      speculative-generality scope creep.
+- [ ] **XIV. Shell Script Error Observability** — no unconditional stderr suppression in
+      provisioning scripts; every failing command propagates its exit code or re-emits
+      its error output.
 
 ## Project Structure
 
@@ -111,3 +150,21 @@ directories captured above]
 |-----------|------------|-------------------------------------|
 | [e.g., 4th project] | [current need] | [why 3 projects insufficient] |
 | [e.g., Repository pattern] | [specific problem] | [why direct DB access insufficient] |
+
+## Pre-Tasks Consistency Check
+
+> **GATE: Complete before running `/speckit-tasks`.**
+
+Before generating tasks, verify:
+
+1. **Toolchain Registry is complete** — every external CLI tool referenced anywhere in this
+   plan has a row in the Toolchain Registry with install method, version constraint, and
+   verify command filled in.
+2. **Install methods satisfy version constraints** — no task or CI step installs a tool via
+   a method that cannot satisfy the version constraint in the Registry (e.g. `pip install X`
+   cannot satisfy `≥ 0.200` if the PyPI package tops out at `0.18.x`).
+3. **Infra script tasks specify exact commands** — any task that will produce a shell script,
+   Makefile, or CI workflow includes the exact CLI invocations to be used, not described
+   intent. Version-specific subcommand APIs must be explicit.
+4. **No tool appears in tasks under a different name or install path** than its Registry
+   entry.

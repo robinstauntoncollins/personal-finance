@@ -14,8 +14,17 @@ resources:
           - ${var.operator_email}
         no_alert_for_skipped_runs: true
 
-      max_retries: 0
       timeout_seconds: 1800
+
+      environments:
+        - environment_key: dbt_env
+          spec:
+            client: "1"
+            dependencies:
+              - dbt-databricks>=1.7,<2
+        - environment_key: notebook_env
+          spec:
+            client: "1"
 
       tasks:
         - task_key: task-ingest
@@ -26,10 +35,11 @@ resources:
 
         - task_key: task-transform
           description: "dbt run — staging → silver → gold"
+          environment_key: dbt_env
           depends_on:
             - task_key: task-ingest
           dbt_task:
-            project_directory: dbt/
+            project_directory: ../../dbt
             commands:
               - dbt deps
               - dbt seed --select category_rules --target ${bundle.target}
@@ -40,10 +50,11 @@ resources:
 
         - task_key: task-check-errors
           description: "Alert if any files failed to parse this run"
+          environment_key: notebook_env
           depends_on:
             - task_key: task-transform
           notebook_task:
-            notebook_path: /Workspace/${workspace.file_path}/databricks/notebooks/check_file_errors.py
+            notebook_path: ${workspace.file_path}/databricks/notebooks/check_file_errors.py
             base_parameters:
               catalog: ${var.catalog}
               run_start_time: "{{job.start_time.iso_datetime}}"

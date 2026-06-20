@@ -1,12 +1,7 @@
 bundle:
   name: personal-finance
 
-workspace:
-  host: ${var.databricks_host}
-
 variables:
-  databricks_host:
-    description: Databricks workspace URL
   catalog:
     description: Unity Catalog catalog name (dev_personal_finance or prod_personal_finance)
   volume_path:
@@ -18,9 +13,6 @@ variables:
   warehouse_id:
     description: SQL Starter Warehouse ID for dbt_task
     default: ""
-  node_type_id:
-    description: Job Compute node type for Lakeflow pipeline
-    default: Standard_DS3_v2
   operator_email:
     description: Email address for pipeline failure notifications
     default: ""
@@ -28,16 +20,24 @@ variables:
 include:
   - resources/pipeline.yml
   - resources/workflow.yml
-  - resources/dashboard.yml
+  - targets/dev.yml
+  - targets/prod.yml
+  # dashboard.yml is excluded until the dashboard is created in the UI and
+  # exported to databricks/dashboards/personal_finance.lvdash.json (see R-005)
 
 sync:
+  paths:
+    - .
+    - ../pipeline
+    - ../contracts
+    - ../dbt
+    - ../data/schemas
+    - ../databricks/notebooks
   exclude:
-    - specs/
-    - .specify/
-    - .claude/
-    - data/synthetic/sample/
-    - tests/
-    - "*.md"
-    - pyproject.toml
-    - "*.cfg"
-    - ".env*"
+    - "**/*.md"
+    - "**/.env*"
+    - "**/*.cfg"
+    - "**/target/"
+    - "**/logs/"
+    - "**/__pycache__/"
+    - "**/*.pyc"

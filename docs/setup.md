@@ -4,13 +4,25 @@ Step-by-step instructions for getting MVP-1 running end-to-end.
 
 ---
 
+## Prerequisites
+
+System packages required before starting (Ubuntu/WSL2):
+
+```bash
+sudo apt-get install unzip
+```
+
+---
+
 ## Part 1: Databricks Setup
 
 ### Step 1 — Install the Databricks CLI
 
 ```bash
-pip install databricks-cli
+curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
 ```
+
+This installs the new Go-based CLI (v0.200+), which supports `auth login`, Asset Bundles, and all commands used here. It is a standalone Go binary (like `terraform` or `kubectl`) and is installed system-wide — it is **not** a Python package and cannot be managed by uv. Do **not** use `pip install databricks-cli` — that installs the old Python CLI (v0.18.x) which lacks these commands.
 
 Verify: `databricks --version` should show ≥ 0.200.
 
@@ -40,6 +52,13 @@ bash scripts/setup_uc.sh
 
 This creates: `dev_personal_finance` and `prod_personal_finance` catalogs, `bronze`/`silver`/`gold` schemas in each, and the `ingestion/camt053` Volume.
 
+**Free Edition note — catalog creation via UI**: If the script fails with "Metastore storage root URL does not exist", your workspace uses Databricks-managed storage and catalogs must be created through the UI. The CLI can still create schemas and volumes once the catalogs exist.
+
+1. In the Databricks UI: **Catalog** (left nav) → **+ Add** → **Add a catalog**
+2. Name: `dev_personal_finance` → **Create**
+3. Repeat for `prod_personal_finance`
+4. Re-run `bash scripts/setup_uc.sh` — it will detect the catalogs exist and continue with schemas and volumes.
+
 ### Step 6 — Create your local `.env`
 
 ```bash
@@ -50,16 +69,22 @@ Edit `.env` and fill in:
 - `DATABRICKS_HOST` — your workspace URL (e.g. `https://adb-1234567890.azuredatabricks.net`)
 - `DATABRICKS_WAREHOUSE_ID_DEV` — the warehouse ID from Step 3
 - `DBT_TOKEN` — the PAT from Step 4
+- `BUNDLE_VAR_warehouse_id` — same warehouse ID (used by `databricks bundle deploy`)
+- `BUNDLE_VAR_operator_email` — your email address (pipeline failure alerts)
 
 ### Step 7 — Deploy to dev
+
+```bash
+set -a && source ../.env && set +a && databricks bundle deploy --target dev
+```
+
+Run this from the `databricks/` directory. The `BUNDLE_VAR_*` entries in `.env` supply `warehouse_id` and `operator_email` automatically. `set -a` is required to export the variables to child processes — plain `source .env` sets shell variables but does not export them. If you prefer to pass them explicitly instead:
 
 ```bash
 databricks bundle deploy --target dev \
   --var warehouse_id=YOUR_WAREHOUSE_ID \
   --var operator_email=YOUR_EMAIL
 ```
-
-Replace `YOUR_WAREHOUSE_ID` (the same ID from Step 3) and `YOUR_EMAIL` (where failure alerts go).
 
 Verify in the Databricks UI: **Workflows** should show `dev-personal-finance-trigger`, and **Delta Live Tables** should show `dev-personal-finance-ingest`.
 

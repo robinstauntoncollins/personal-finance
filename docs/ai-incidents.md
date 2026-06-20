@@ -1,0 +1,145 @@
+# AI Failure Incidents
+
+A running log of bugs and errors introduced during AI-assisted development. Each entry records what went wrong, how it was introduced, and what mitigations would have prevented it.
+
+---
+
+## INC-001 — Wrong Databricks CLI installed; setup script silently no-ops
+
+**Date**: 2026-06-17
+
+**What broke**: `scripts/setup_uc.sh` used `databricks unity-catalog catalogs create` (old Python CLI syntax). The new Go CLI (≥ 0.200) does not have the `unity-catalog` prefix — correct form is `databricks catalogs create`. All commands silently failed with "no such command" but the script printed "(already exists)" and exited 0. `docs/setup.md` told the user to `pip install databricks-cli`, which installs the old Python CLI (max 0.18.x), not the new Go CLI required by the project.
+
+**How it was introduced**: A contradiction existed inside `tasks.md` — Primary Dependencies required "Databricks Asset Bundles CLI ≥ 0.200" but T041 specified `pip install databricks-cli` for CI. T043 described `setup_uc.sh` by intent only ("use the CLI to create catalogs") without specifying subcommands. The implementation filled the gap by assuming old-CLI syntax, and the `2>/dev/null || echo "(already exists)"` error-suppression pattern made the failure invisible on first run.
+
+**Where it should have been caught**: Between **plan and implementation**. The plan contained an internal contradiction (CLI version vs. install method) that a plan-to-implementation review should surface. For infrastructure scripts with no automated test coverage, tasks must specify exact CLI invocations — not just intent — because the implementer has no other source of truth for version-specific syntax.
+
+**Mitigations**:
+- Tasks for setup/infra scripts should include exact CLI commands, not just described intent
+- Cross-task consistency check: assert that the CLI install method and CLI version requirement agree within the same plan
+- Never suppress stderr unconditionally in shell scripts; use `2>/dev/null` only on the specific exit-code path, not to swallow all errors
+- CI should assert `databricks --version ≥ 0.200` immediately after install to make the contradiction fail fast
+- Consider a "toolchain consistency" gate in the constitution or checklist: every tool invocation in scripts, CI, and docs must use the same install method and version
+
+---
+
+## INC-002 — Unverified platform assumptions cause cascading deploy failures
+
+**Date**: 2026-06-17
+
+**What broke**: `databricks bundle deploy --target dev` failed with multiple errors across the pipeline, job, and configuration — all caused by assumptions about Databricks platform behaviour that were wrong for this specific workspace (Free Edition, managed storage, serverless-only):
+
+- Pipeline cluster config: assumed Job Compute was allowed — workspace requires `serverless: true`
+- Catalog creation: assumed CLI could create catalogs — managed storage workspaces require UI creation
+- `development: ${bundle.target == 'dev'}`: assumed DAB supports conditional expressions — it only accepts plain bools
+- `max_retries`: assumed it was a job-level field — it is task-level only
+- `workspace.host: ${var.databricks_host}`: assumed variable interpolation was supported — it is not
+- `/Workspace/${workspace.file_path}/...`: assumed this prefix was required — it is deprecated
+- `datasets`/`pages` inline in dashboard YAML: assumed these were valid DAB fields — dashboard content requires a `.lvdash.json` file
+- `--name`, `--catalog-name` flags on CLI create commands: assumed flag-style — all positional args
+- `dbt_task` with no environment: assumed warehouse_id was sufficient — serverless environment spec also required
+- `DATABRICKS_WAREHOUSE_ID_DEV` bridging to DAB variable: assumed env var names were shared — DAB uses `BUNDLE_VAR_` prefix
+
+**How it was introduced**: The research phase (`research.md`) and plan were written from AI training data and documentation, not from verified behaviour of the actual target environment. Free Edition has specific constraints (serverless-only compute, managed storage, restricted API fields) that differ from the general Databricks documentation. No step in the workflow required these assumptions to be marked as unverified or tested before tasks were written.
+
+**Where it should have been caught**: **Research phase (Phase 0)**, before plan.md was written. A dedicated "Platform Constraints" section in research.md should have listed each assumption about the target platform and required evidence of verification — either from the CLI, the UI, or a test deploy — before proceeding. Instead, all assumptions flowed from Phase 0 into plan.md into tasks.md into implementation without a single one being verified against the real environment.
+
+**Mitigations**:
+- Research phase must include an explicit "Platform Constraints" section listing unverified assumptions about the target platform, tier, and version
+- Each assumption must be marked as verified (tested against actual environment) or unverified (from docs/training data) before the plan is written
+- For cloud-managed platforms, assume that tier-specific constraints (Free vs. paid, serverless vs. classic, managed vs. BYOC storage) will differ from general documentation and must be tested
+- Plan template should include an Assumptions Register alongside the Toolchain Registry — a table of platform-specific assumptions with verified/unverified status
+- A pre-tasks gate should block task generation if any assumption in the Assumptions Register is still unverified
+
+---
+
+## Workflow Recommendations
+
+Changes to the speckit artifacts and workflow to catch this class of error before implementation.
+
+### [INC-001] Plan template — add a Toolchain Registry
+
+The current `Primary Dependencies` field in Technical Context is freeform prose. This allows version constraints and install methods to exist in different parts of the plan without being compared. Replace it with a structured table:
+
+```
+| Tool | Install method | Version constraint | Verify command |
+|------|---------------|-------------------|----------------|
+| databricks CLI | curl install.sh | ≥ 0.200 | databricks --version |
+```
+
+Every task that references an external CLI tool must be traceable to a row in this table. The install method in the table is the single source of truth — if a task says `pip install X` but the table says `curl | sh`, that is a visible contradiction rather than a buried one.
+
+### [INC-001] Plan template — add a pre-tasks consistency prompt
+
+Add an explicit instruction at the end of the plan template, before tasks are written:
+
+> Before generating tasks, verify: (1) every tool in the Toolchain Registry has the same install method in every task that references it; (2) no task installs a tool via a method that cannot satisfy the version constraint in the Registry.
+
+This makes the consistency check a required step rather than an implied one. At the moment there is no prompt in the workflow that asks the AI to look back at what it has already written before generating tasks.
+
+### [INC-001] Tasks template — add a rule for infra scripts
+
+The tasks template says "include exact file paths" but says nothing about command specificity for shell scripts and CI YAML. Add a rule:
+
+> Tasks that produce shell scripts, Makefiles, or CI workflows must include the exact CLI invocations to be used — not described intent. AI has no reliable way to infer version-specific subcommand APIs from intent alone; the task description is the only source of truth.
+
+This is the most direct fix for INC-001. T043 said "use the CLI to create catalogs." If it had said "use `databricks catalogs create --name` (Go CLI, ≥ 0.200)", the wrong syntax could not have been generated.
+
+### [INC-001] Workflow — run speckit-analyze between plan and tasks, not only after
+
+`speckit-analyze` currently runs after task generation as a post-hoc consistency check. Running it — or a lightweight version — between plan and tasks would catch plan-internal contradictions (like version vs. install method) before they are baked into 40+ tasks. The artifact to add the contradiction check to is the plan, not the tasks, because that is where the contradiction lives.
+
+### [INC-002] Research template — add a Platform Constraints section
+
+The research phase currently produces free-form findings. Add a mandatory structured section:
+
+```
+## Platform Constraints
+
+| Assumption | Source | Status | Evidence |
+|---|---|---|---|
+| Free Edition allows Job Compute for pipelines | docs | ❌ WRONG | serverless: true required |
+| CLI can create catalogs on managed storage | docs | ❌ WRONG | UI required |
+| DAB supports conditional expressions in fields | training | ❌ WRONG | plain values only |
+```
+
+Every row must reach **verified** status (tested against the actual environment) before `speckit-plan` runs. Rows sourced from "docs" or "training" without a live test are unverified by definition. The research phase ends when the table has no unverified rows.
+
+### [INC-002] Plan template — add an Assumptions Register
+
+Alongside the Toolchain Registry, add an Assumptions Register for platform-specific behaviours that the plan depends on:
+
+```
+## Assumptions Register
+
+| Assumption | Tier/Version | Verified | How verified |
+|---|---|---|---|
+| Serverless compute available | Free Edition | yes | bundle deploy test |
+| dbt_task accepts warehouse_id without cluster | Free Edition | yes | deploy attempt |
+```
+
+Any assumption that cannot be verified before planning must be flagged as a risk, with a fallback approach documented. The Pre-Tasks Consistency Check gate should include: "all assumptions in the Assumptions Register are verified or have a documented fallback."
+
+### [INC-001] Constitution — add a shell script error-observability principle
+
+The current constitution has no principle covering how setup and operational scripts must behave. Add one along the lines of:
+
+> Shell scripts that provision infrastructure or configure the environment must not suppress stderr unconditionally. Every command whose failure would leave the system in a broken state must either propagate its exit code or capture and re-emit its error output. A script that always exits 0 is not a setup script — it is a log printer.
+
+This is the principle that would have made the `2>/dev/null || echo "(already exists)"` pattern a constitution violation rather than just a bad habit.
+
+---
+
+## Implemented Customizations
+
+Tracks which recommendations above have been applied to the actual speckit templates. When a recommendation is implemented, record the file changed and a one-line summary of what was added. This is the diff between standard speckit and this project's version — useful for bootstrapping custom templates in future projects.
+
+| Recommendation | Status | File | Change summary |
+|---|---|---|---|
+| Plan template: Toolchain Registry table | done | `.specify/templates/plan-template.md` | Added structured Toolchain Registry table (tool/install/version/verify) above `Primary Dependencies` |
+| Plan template: pre-tasks consistency prompt | done | `.specify/templates/plan-template.md` | Added `Pre-Tasks Consistency Check` gate section at end of template with 4 explicit checks |
+| Tasks template: exact CLI invocations for infra scripts | done | `.specify/templates/tasks-template.md` | Added infra script rule to Notes section requiring exact CLI commands and Toolchain Registry cross-reference |
+| Workflow: speckit-analyze before tasks not only after | convention | workflow convention | Not a template change — run `/speckit-analyze` on plan.md before `/speckit-tasks`, not just post-generation |
+| Research template: Platform Constraints section | pending | `.specify/templates/` research phase guidance | Add structured table of platform assumptions with verified/unverified status; research phase cannot close until all rows verified |
+| Plan template: Assumptions Register | pending | `.specify/templates/plan-template.md` | Add Assumptions Register table alongside Toolchain Registry; Pre-Tasks gate blocks if any assumption is unverified without a fallback |
+| Constitution: shell script error-observability principle | done | `.specify/memory/constitution.md` | Added Principle XIV (Shell Script Error Observability) and Operational Standards section; synced from master branch v1.1.1 (principles I–XIII already populated there); bumped to v1.2.0 |

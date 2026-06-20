@@ -7,3 +7,7 @@ targets:
       prefix: dev
       volume_path: /Volumes/dev_personal_finance/ingestion/camt053/
       checkpoint_path: dbfs:/autoloader/dev/camt053/
+    resources:
+      pipelines:
+        personal_finance_ingest:
+          development: true

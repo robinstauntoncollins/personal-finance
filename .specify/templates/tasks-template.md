@@ -250,3 +250,4 @@ With multiple developers:
 - Commit after each task or logical group
 - Stop at any checkpoint to validate story independently
 - Avoid: vague tasks, same file conflicts, cross-story dependencies that break independence
+- **Infra scripts**: Tasks that produce shell scripts, Makefiles, or CI workflows must include the exact CLI invocations to be used — not described intent. AI cannot reliably infer version-specific subcommand APIs from intent alone. Cross-reference the plan's Toolchain Registry for the correct install method and version before writing any CLI command.

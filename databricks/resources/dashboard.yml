@@ -13,61 +13,13 @@ resources:
   dashboards:
     personal_finance_dashboard:
       display_name: ${var.prefix}-Personal Finance
-
-      # Dataset definitions — reference Unity Catalog tables in the target environment
-      datasets:
-        - name: fact_transaction
-          query: >
-            SELECT
-                f.transaction_sk,
-                f.booking_date,
-                f.signed_amount,
-                f.amount,
-                f.credit_debit_indicator,
-                f.is_categorized,
-                f.description,
-                f.counterparty_name,
-                c.category_name,
-                d.year,
-                d.month,
-                d.month_name,
-                d.quarter,
-                d.quarter_name
-            FROM ${var.catalog}.gold.fact_transaction f
-            JOIN ${var.catalog}.silver.dim_category c ON c.category_sk = f.category_sk
-            JOIN ${var.catalog}.silver.dim_date d ON d.date_sk = f.booking_date
-
-      # Pages — each page is a tab in the dashboard
-      pages:
-        - name: Spending Overview
-          layout: []
-          widgets:
-            - name: spending_by_category
-              title: Spending by Category
-              type: bar_chart
-              # Filter to outflows only
-              query: >
-                SELECT
-                    category_name,
-                    SUM(ABS(signed_amount)) AS total_spend
-                FROM ${var.catalog}.gold.fact_transaction f
-                JOIN ${var.catalog}.silver.dim_category c ON c.category_sk = f.category_sk
-                WHERE f.credit_debit_indicator = 'DBIT'
-                GROUP BY category_name
-                ORDER BY total_spend DESC
-
-            - name: monthly_trend
-              title: Monthly Spending Trend
-              type: line_chart
-              query: >
-                SELECT
-                    d.year,
-                    d.month,
-                    d.month_name,
-                    CONCAT(d.year, '-', LPAD(d.month, 2, '0')) AS year_month,
-                    SUM(ABS(f.signed_amount)) AS total_spend
-                FROM ${var.catalog}.gold.fact_transaction f
-                JOIN ${var.catalog}.silver.dim_date d ON d.date_sk = f.booking_date
-                WHERE f.credit_debit_indicator = 'DBIT'
-                GROUP BY d.year, d.month, d.month_name
-                ORDER BY d.year, d.month
+      warehouse_id: ${var.warehouse_id}
+      # Dashboard content is defined in a .lvdash.json file, not inline here.
+      # DAB does not support datasets/pages/widgets as inline YAML fields.
+      #
+      # To complete this dashboard (per R-005):
+      #   1. Create the dashboard visually in the Databricks UI
+      #   2. Export: databricks dashboards get-published --id <id> -o json \
+      #              | jq '.serialized_dashboard' -r > databricks/dashboards/personal_finance.lvdash.json
+      #   3. Add:  file_path: ../dashboards/personal_finance.lvdash.json
+      #   4. Commit and deploy with: databricks bundle deploy --target dev
