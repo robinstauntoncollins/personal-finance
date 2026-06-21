@@ -99,7 +99,7 @@ databricks fs cp path/to/export.xml \
 
 The Workflow triggers automatically within 5 minutes. Monitor in the Databricks Workflows UI.
 
-> **SC-011 note**: The 5-minute target is best-effort. Cold-start on Free Edition Job Compute may take 7–12 minutes. See [ADR-001](docs/adr/ADR-001-architecture.md).
+> **SC-011 note**: The 5-minute target is best-effort. Cold-start on Free Edition serverless may reach 5–7 minutes. See [ADR-001](docs/adr/ADR-001-architecture.md).
 
 ### Use the committed demo dataset
 
