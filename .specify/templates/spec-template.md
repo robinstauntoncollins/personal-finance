@@ -21,6 +21,12 @@
   - Tested independently
   - Deployed independently
   - Demonstrated to users independently
+
+  FEATURE GRANULARITY: If more than 2 user stories each have an independent test and deliver
+  value without the others, consider whether each story should be its own spec rather than
+  sharing this one. Tightly coupled stories (one cannot ship without the other) may share a
+  spec; independently shippable stories should have their own. A spec covering 5+ stories is
+  a signal to decompose.
 -->
 
 ### User Story 1 - [Brief Title] (Priority: P1)
@@ -83,6 +89,32 @@
 <!--
   ACTION REQUIRED: The content in this section represents placeholders.
   Fill them out with the right functional requirements.
+
+  SUBSTITUTION TEST (mandatory, per Constitution Principle XV): Before writing each FR, ask:
+  "Could this requirement be satisfied by a different tool, file format, or architecture?"
+    YES → the FR correctly describes a user need. Keep it.
+    NO  → the FR mandates a specific implementation decision. Rewrite it as a user outcome,
+           or move the decision to plan.md.
+
+  Technology names MAY appear in the Assumptions section as documented constraints.
+  They MUST NOT appear in FRs or Success Criteria.
+
+  EXAMPLES — failing vs. passing:
+    ❌ "MUST accept CAMT.053 XML files"
+    ✅ "MUST process bank export files placed in the ingestion location without manual intervention"
+       (CAMT.053 is an Assumption, not a requirement)
+
+    ❌ "MUST produce a dimensional data model with fact and dimension tables"
+    ✅ "I can slice spending by category, account, and time period"
+       (Kimball modelling is a Constitution principle, not a spec requirement)
+
+    ❌ "MUST include three architectural decision records"
+    ✅ (remove entirely — this is a documentation practice, not a user need)
+
+    ❌ "MUST route invalid records to a quarantine store with the violation reason"
+    ✅ "Every input record is either visible in the reports or explicitly flagged with the
+        reason it was rejected — no record is ever silently lost"
+       (quarantine store is the implementation; auditability is the requirement)
 -->
 
 ### Functional Requirements

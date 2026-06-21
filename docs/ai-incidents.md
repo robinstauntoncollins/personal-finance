@@ -53,6 +53,35 @@ A running log of bugs and errors introduced during AI-assisted development. Each
 
 ---
 
+## INC-003 — Spec contaminated with implementation details; cannot re-implement from spec.md alone
+
+**Date**: 2026-06-21
+
+**What broke**: `specs/001-mvp1-finance-pipeline/spec.md` does not serve its intended function as a stable, re-implementable requirements record. Functional Requirements contain implementation decisions — specific file formats (CAMT.053 XML), specific artefact types (three ADRs), and data modelling choices (dimensional data model, quarantine store) — that belong in plan.md. The spec also has 5 user stories, several of which (US2, US4, US5) are independently deliverable and would have been better served by their own separate specs. Consequences:
+
+- A fresh AI given only spec.md + constitution.md would make different technical choices (different file formats, different architecture) because those choices are embedded as FRs rather than recorded as decisions in plan.md. The spec is not re-implementable.
+- The spec evolved during implementation (the trigger changed from cron to `file_arrival`; the latency expectation changed) but spec.md was not updated — so the spec became both technically prescriptive and factually stale simultaneously.
+- Running `/speckit-plan` again from this spec.md would produce a plan locked to CAMT.053, ADRs, and dimensional modelling by the FRs — not because those are user needs but because they leaked in as language from the original description.
+
+**How it was introduced**:
+1. The user's input description was inherently technical ("CAMT.053 XML", "Databricks Free Edition", "dimensional model") and `/speckit-specify` transcribed that language directly into FRs rather than translating it to user-facing outcomes.
+2. The spec template's quality checklist includes "No implementation details (languages, frameworks, APIs)" but this item has no concrete examples of pass vs. fail; the AI self-validated and passed without actually removing the technical details.
+3. No constitution principle required specs to be tech-agnostic or re-implementable, so there was no authoritative rule to override the user's technical framing.
+4. There was no guidance on when to split a large feature (5 user stories) into multiple smaller specs — the entire MVP was treated as one spec by default.
+
+**Where it should have been caught**: At **spec write time**, when the AI fills in the FRs. The existing checklist item "No implementation details" should have flagged FR-001 ("CAMT.053 XML files"), FR-008 ("dimensional data model"), FR-012 ("three architectural decision records"), and FR-016 ("rescued data in a designated field"). It did not, because the checklist item provides no test or examples to distinguish a user need from an implementation decision.
+
+**Mitigations**:
+- Add a constitution principle (XV) requiring specs to pass the Substitution Test: given spec.md + constitution.md, a fresh AI must be able to reach the same user outcomes via different technical means. Any FR that mandates a specific tool, format, or artefact fails the test and must be rewritten or moved to plan.md. Technology names in the Assumptions section are acceptable as documented constraints; technology names in FRs are not.
+- Add the Substitution Test with concrete pass/fail examples to the FR section of the spec template, so it is present in the AI's context when writing FRs.
+- Add feature granularity guidance to the spec template: if more than 2 user stories are independently deliverable (each has its own independent test and delivers standalone value), assess whether each story should be its own spec. Tightly coupled stories (one cannot ship without the other) may share a spec; independently shippable stories should not.
+- Workflow convention: when `/speckit-specify` receives a description containing technology names, translate them to user-facing outcomes in the FRs. Record the technology as an Assumption ("ABN AMRO CAMT.053 XML is the source format for MVP-1") not as a requirement ("the system MUST accept CAMT.053 XML").
+- On implementation decision drift (trigger type change, latency expectation change): if a decision recorded in spec.md's Clarifications section changes during implementation, update it immediately — the Clarifications section is the only part of spec.md that legitimately captures technical decisions, and it should be current.
+
+**Relationship to INC-002**: Both incidents share a root cause — the AI transcribes the user's input language directly into design artifacts rather than translating it to the appropriate level of abstraction. INC-002: platform capability assumptions → plan without verification. INC-003: technology names in user description → FRs without translation.
+
+---
+
 ## Workflow Recommendations
 
 Changes to the speckit artifacts and workflow to catch this class of error before implementation.
@@ -128,6 +157,33 @@ The current constitution has no principle covering how setup and operational scr
 
 This is the principle that would have made the `2>/dev/null || echo "(already exists)"` pattern a constitution violation rather than just a bad habit.
 
+### [INC-003] Constitution — add a Spec Re-implementability principle
+
+The current constitution has no principle requiring specs to be technology-agnostic or re-implementable. Add one that defines the Substitution Test:
+
+> A spec.md MUST pass the Substitution Test: given only spec.md and constitution.md, a different implementer (human or AI) must be able to reach the same user outcomes using different technical means. Any FR that mandates a specific tool, file format, protocol, or artefact type fails the test. Technology names belong in the Assumptions section as documented constraints, not in FRs as requirements.
+
+This would have made FR-001 ("CAMT.053 XML files"), FR-008 ("dimensional data model"), and FR-012 ("three ADRs") visible as constitution violations before plan.md was written.
+
+### [INC-003] Spec template — add the Substitution Test to FR section comments
+
+The current FR section comment says "fill out with the right functional requirements" but gives no test for what "right" means. Add the Substitution Test with concrete pass/fail examples:
+
+> For each FR: ask "could this be satisfied by a different tool, format, or architecture?" If YES, the FR is a user need — keep it. If NO, it contains an implementation decision — rewrite it or move it to plan.md.
+
+Concrete examples should contrast FRs that failed MVP-1 against their corrected equivalents:
+- ❌ "MUST accept CAMT.053 XML files" → ✅ "MUST process bank export files placed in the ingestion location without manual intervention"
+- ❌ "MUST produce a dimensional data model" → ✅ "I can slice spending by category, account, and time period"
+- ❌ "MUST include three architectural decision records" → ✅ (moves entirely to plan.md / constitution)
+
+### [INC-003] Spec template — add feature granularity guidance to User Stories section
+
+The current user stories comment says each story should be independently testable — but it does not say that independently testable stories should each be their own spec. Add guidance:
+
+> If more than 2 user stories are independently deliverable (each has a standalone independent test and delivers value without the others), assess whether each story warrants its own spec. Tightly coupled stories (one cannot be demonstrated without the other) may share a spec; independently shippable stories should not. A spec covering 5 user stories is a signal to decompose.
+
+This would have triggered a decomposition check for MVP-1 (US2, US4, US5 all had standalone independent tests and could ship independently of each other).
+
 ---
 
 ## Implemented Customizations
@@ -143,3 +199,5 @@ Tracks which recommendations above have been applied to the actual speckit templ
 | Research template: Platform Constraints section | pending | `.specify/templates/` research phase guidance | Add structured table of platform assumptions with verified/unverified status; research phase cannot close until all rows verified |
 | Plan template: Assumptions Register | pending | `.specify/templates/plan-template.md` | Add Assumptions Register table alongside Toolchain Registry; Pre-Tasks gate blocks if any assumption is unverified without a fallback |
 | Constitution: shell script error-observability principle | done | `.specify/memory/constitution.md` | Added Principle XIV (Shell Script Error Observability) and Operational Standards section; synced from master branch v1.1.1 (principles I–XIII already populated there); bumped to v1.2.0 |
+| Constitution: spec re-implementability principle | done | `.specify/memory/constitution.md` | Added Principle XV (Spec Re-implementability) with Substitution Test definition; added spec re-implementability gate to Development Workflow section; bumped to v1.3.0 |
+| Spec template: Substitution Test in FR comments | done | `.specify/templates/spec-template.md` | Added Substitution Test with pass/fail examples to FR section; added feature granularity guidance to User Stories section |

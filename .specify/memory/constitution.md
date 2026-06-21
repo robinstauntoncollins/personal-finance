@@ -21,6 +21,26 @@ Templates requiring updates:
 
 Follow-up TODOs: none.
 Source: docs/ai-incidents.md (INC-001)
+
+Version change: 1.2.0 → 1.3.0
+Rationale: MINOR amendment — one new principle added (XV) and one new Development
+Workflow gate added, derived from AI incident INC-003 (docs/ai-incidents.md).
+
+Added principles:
+  XV. Spec Re-implementability  [source: docs/ai-incidents.md INC-003]
+Added gates:
+  Development Workflow — spec re-implementability gate (Substitution Test required before /speckit-plan)
+Modified principles: none.
+Removed principles: none.
+
+Templates requiring updates:
+  ✅ .specify/templates/plan-template.md — no change required
+  ✅ .specify/templates/spec-template.md — Substitution Test + granularity guidance
+     added to FR section and User Stories section
+  ✅ .specify/templates/tasks-template.md — no change required
+
+Follow-up TODOs: none.
+Source: docs/ai-incidents.md (INC-003)
 -->
 
 # Personal Finance Data Platform Constitution
@@ -185,6 +205,41 @@ causing broken environments that are difficult to diagnose. Introduced following
 exists)" for every failed command, making the script appear to succeed while creating
 nothing.
 
+### XV. Spec Re-implementability
+
+A feature specification MUST pass the **Substitution Test** before proceeding to planning:
+given only `spec.md` and `constitution.md`, a different implementer (human or AI) must be
+able to reach the same user outcomes using different technical means. Any FR that fails this
+test contains an implementation decision — it mandates a specific tool, file format, protocol,
+data model style, or artefact type — and MUST be rewritten as a user outcome or moved to
+`plan.md`.
+
+Technology names are acceptable in the **Assumptions** section as documented constraints
+(e.g. "ABN AMRO CAMT.053 XML is the source format for MVP-1"). They MUST NOT appear in
+Functional Requirements or Success Criteria.
+
+**Examples of failing FRs** and their corrections:
+
+| Fails (implementation decision) | Passes (user outcome) |
+|---|---|
+| "MUST accept CAMT.053 XML files" | "MUST process bank export files placed in the ingestion location without manual intervention" |
+| "MUST produce a dimensional data model" | "I can slice spending by category, account, and time period" |
+| "MUST include three architectural decision records" | (moves to plan.md / constitution; not a user requirement) |
+| "MUST route invalid records to a quarantine store" | "Every input record is either visible in the reports or explicitly flagged with the reason it was rejected" |
+
+A spec that could only be implemented by one specific stack is not a specification — it is an
+implementation transcript. The plan, not the spec, is where stack decisions live.
+
+**Feature granularity**: if a spec has more than 2 user stories that each have independent
+tests and deliver value without the others, assess whether each story warrants its own spec
+rather than sharing one. Tightly coupled stories (one cannot ship without the other) may share
+a spec; independently shippable stories should have their own.
+
+**Rationale**: Specs contaminated with technical decisions become stale the moment those
+decisions evolve, and they prevent a fresh planner from choosing better approaches. Keeping
+specs at the user-outcome level makes them durable historical records and genuine sources of
+truth for re-implementation. Introduced following INC-003 (`docs/ai-incidents.md`).
+
 ## Operational Standards
 
 ### Toolchain Consistency
@@ -224,6 +279,9 @@ an ADR and a constitution amendment where a principle is affected:
 
 - **Spec-driven flow**: features proceed through `/speckit.specify` → `/speckit.plan` →
   `/speckit.tasks` → `/speckit.implement`, with `design.md` as upstream design input.
+- **Spec re-implementability gate**: before running `/speckit-plan`, apply the Substitution
+  Test (Principle XV) to every FR. Any FR that fails must be rewritten or moved to plan.md.
+  The spec is not ready for planning until all FRs describe user outcomes, not technical choices.
 - **Constitution Check gate**: every plan MUST pass the Constitution Check before Phase 0;
   violations go in the plan's Complexity Tracking with justification or are removed.
 - **Pre-Tasks Consistency Check gate**: before running `/speckit-tasks`, the plan's
