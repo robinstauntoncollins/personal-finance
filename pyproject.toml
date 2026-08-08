@@ -1,3 +1,25 @@
+[project]
+name = "personal-finance"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "pyyaml>=6.0",
+    "lxml>=4.9",
+    "databricks-sdk>=0.20",
+]
+
+[project.optional-dependencies]
+synthetic = [
+    "faker>=24.0,<26",
+    "jinja2>=3.1,<4",
+    "xmlschema>=2.0,<3",
+]
+dev = [
+    "personal-finance[synthetic]",
+    "pytest>=8.0",
+    "ruff>=0.16",
+]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]

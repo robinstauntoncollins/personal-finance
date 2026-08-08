@@ -1,6 +1,5 @@
 """Unit tests for AbnAmroCamt053Parser."""
 
-import hashlib
 from datetime import date
 from decimal import Decimal
 from pathlib import Path

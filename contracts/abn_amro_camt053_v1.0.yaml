@@ -193,7 +193,7 @@ contract:
   drift_detection:
     rescued_data_assertion: true    # Assert _rescued_data IS NULL after each pipeline run
     namespace_monitoring: true      # Alert if XML namespace changes from declared value
-    schema_location: "dbfs:/mnt/schema_store/camt053/"  # Auto Loader persisted schema path
+    schema_location: "/Volumes/{catalog}/ingestion/autoloader_checkpoint/"  # Auto Loader persisted schema path (UC Volume; see databricks/targets/*.yml)
 
   # CI validation
   ci_validation:

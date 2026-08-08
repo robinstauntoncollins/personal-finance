@@ -29,6 +29,9 @@ jobs:
           # See docs/adr/ADR-003-secrets-management.md for rotation instructions.
           DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
           DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+          # BUNDLE_VAR_* vars are auto-picked up by the CLI and injected as DAB variables.
+          BUNDLE_VAR_warehouse_id: ${{ secrets.DATABRICKS_WAREHOUSE_ID }}
+          BUNDLE_VAR_operator_email: ${{ secrets.OPERATOR_EMAIL }}
         run: databricks bundle deploy --target dev
 
   deploy-prod:
@@ -47,4 +50,6 @@ jobs:
         env:
           DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
           DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+          BUNDLE_VAR_warehouse_id: ${{ secrets.DATABRICKS_WAREHOUSE_ID }}
+          BUNDLE_VAR_operator_email: ${{ secrets.OPERATOR_EMAIL }}
         run: databricks bundle deploy --target prod

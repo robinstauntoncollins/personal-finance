@@ -145,9 +145,19 @@ environment is explicitly omitted — single-operator reality makes the staging 
 rather than a genuine safety gate. Unity Catalog is the metadata backbone — lineage, tags
 (PII / sensitivity / domain), owners, and glossary are first-class, not afterthoughts.
 
+Target config files (`targets/dev.yml`, `targets/prod.yml`) MUST assign every variable
+declared in the root bundle config. Variables that feed into platform-validated fields
+(warehouse IDs, endpoint IDs, cluster IDs, policy IDs) MUST NOT use `default: ""` — an
+absent default causes `bundle validate` to fail visibly in CI; an empty-string default
+silently passes validation and only fails at deploy time with an unhelpful error. Credentials
+listed in `.env.example` that correspond to bundle variables MUST be wired into target YMLs
+or the setup docs must state the mapping explicitly.
+
 **Rationale**: Two-environment separation (dev → prod) prevents accidental writes to live
 data during development and proves Asset Bundle target-awareness, without the overhead of a
-staging middle layer that a single operator has no practical use for.
+staging middle layer that a single operator has no practical use for. The variable completeness
+rule was introduced after INC-003 (warehouse_id left empty in dev.yml, passing bundle validate
+but failing deploy with a misleading API error).
 
 ### X. Documentation & Spec-Driven Development as Deliverables
 
@@ -258,6 +268,22 @@ invocations to be used — not described intent. Version-specific subcommand API
 inferred from intent alone; the task description is the only source of truth available to
 the implementer.
 
+### Bundle Variable Completeness
+
+Tasks that create environment target files (e.g. `targets/dev.yml`) MUST explicitly enumerate
+every variable declared in the parent bundle config (`databricks.yml` or equivalent) and
+assign each one. The task description is the only cross-file context an AI implementer has;
+omitting a variable from the task spec guarantees it is omitted from the output.
+
+Variables that feed into platform-validated IDs (warehouse, cluster, endpoint, policy) MUST
+have no `default:` set in the parent bundle config, not `default: ""`. This ensures
+`databricks bundle validate` — which runs in CI — fails loudly on a missing value rather
+than passing and deferring the error to deploy time.
+
+Every credential listed in `.env.example` that maps to a bundle variable must be
+cross-referenced in the task that creates the corresponding target YML, with the mapping
+from env var name to bundle variable name stated explicitly.
+
 ## Technology & Platform Constraints
 
 The following stack is locked (see `design.md` §5 for rationale and the Decision Log). These
@@ -316,4 +342,4 @@ or materially redefined. Dependent templates (`plan-template.md`, `spec-template
 **Compliance review**: the Constitution Check in the plan template is the primary
 enforcement point; reviewers confirm principle adherence before implementation proceeds.
 
-**Version**: 1.2.0 | **Ratified**: 2026-06-07 | **Last Amended**: 2026-06-17
+**Version**: 1.3.0 | **Ratified**: 2026-06-07 | **Last Amended**: 2026-06-28

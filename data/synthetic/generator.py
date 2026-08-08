@@ -12,11 +12,10 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import json
 import random
 import sys
 from calendar import monthrange
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from pathlib import Path
 
 from faker import Faker

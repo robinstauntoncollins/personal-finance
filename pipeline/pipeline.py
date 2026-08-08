@@ -25,7 +25,7 @@ _VOLUME_PATH = os.environ.get(
 )
 _CHECKPOINT_PATH = os.environ.get(
     "PIPELINE_CHECKPOINT_PATH",
-    f"dbfs:/autoloader/{_CATALOG.split('_')[0]}/camt053/",
+    f"/Volumes/{_CATALOG}/ingestion/autoloader_checkpoint/",
 )
 _CONTRACT_PATH = os.environ.get(
     "PIPELINE_CONTRACT_PATH",
@@ -83,6 +83,7 @@ def _parse_file(raw_xml: str, file_path: str, file_name: str) -> str:
     worker processes (no SparkSession captured in closure).
     """
     import json
+
     from pipeline.parsers.abn_amro.camt053 import AbnAmroCamt053Parser
     from pipeline.parsers.base import FileParseError
 
@@ -189,7 +190,7 @@ def _all_canonical_candidates():
             F.col("_tx.transaction_ref"),
             F.col("_tx.end_to_end_id"),
             F.col("_tx.mandate_id"),
-            F.col("_tx.tx_idx_in_entry").cast("int"),
+            F.col("_tx.tx_idx_in_entry").cast("int").alias("tx_idx_in_entry"),
             F.col("_tx.source_bank"),
             F.col("_tx.source_format"),
             F.col("_tx.source_contract_version"),
@@ -203,11 +204,11 @@ def _all_canonical_candidates():
             F.col("_tx.servicer_bic"),
             F.to_date(F.col("_tx.booking_date")).alias("booking_date"),
             F.to_date(F.col("_tx.value_date")).alias("value_date"),
-            F.col("_tx.amount").cast("decimal(18,2)"),
+            F.col("_tx.amount").cast("decimal(18,2)").alias("amount"),
             F.col("_tx.currency"),
             F.col("_tx.credit_debit_indicator"),
             F.col("_tx.status"),
-            F.col("_tx.reversal_indicator").cast("boolean"),
+            F.col("_tx.reversal_indicator").cast("boolean").alias("reversal_indicator"),
             F.col("_tx.counterparty_name"),
             F.col("_tx.counterparty_iban"),
             F.col("_tx.counterparty_agent_bic"),

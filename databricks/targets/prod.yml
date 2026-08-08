@@ -5,4 +5,7 @@ targets:
       catalog: prod_personal_finance
       prefix: prod
       volume_path: /Volumes/prod_personal_finance/ingestion/camt053/
-      checkpoint_path: dbfs:/autoloader/prod/camt053/
+      checkpoint_path: /Volumes/prod_personal_finance/ingestion/autoloader_checkpoint/
+      # warehouse_id and operator_email are injected via BUNDLE_VAR_* env vars —
+      # set BUNDLE_VAR_warehouse_id and BUNDLE_VAR_operator_email in .env (local)
+      # or as GitHub Actions secrets (CI). See docs/setup.md and ADR-003.

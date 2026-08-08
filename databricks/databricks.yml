@@ -7,15 +7,13 @@ variables:
   volume_path:
     description: Volume path for CAMT.053 file ingestion
   checkpoint_path:
-    description: DBFS path for Auto Loader checkpoint
+    description: UC Volume path for Auto Loader schema checkpoint (cloudFiles.schemaLocation)
   prefix:
     description: Resource name prefix (dev or prod)
   warehouse_id:
     description: SQL Starter Warehouse ID for dbt_task
-    default: ""
   operator_email:
     description: Email address for pipeline failure notifications
-    default: ""
 
 include:
   - resources/pipeline.yml

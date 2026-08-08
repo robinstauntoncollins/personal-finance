@@ -18,7 +18,15 @@ Build a complete personal finance data pipeline on Databricks Free Edition: ABN 
 
 **Language/Version**: Python 3.11+ (Lakeflow pipeline + synthetic data generator); SQL (dbt models); YAML (DAB resources, dbt schema, source contracts)
 
-**Primary Dependencies**:
+**Toolchain Registry**: External CLI tools and system dependencies used in scripts, CI, and docs.
+
+| Tool | Install method | Version constraint | Verify command |
+|------|---------------|-------------------|----------------|
+| `uv` | `astral-sh/setup-uv@v5` GitHub Action (CI); standalone installer (local, see [astral.sh/uv](https://astral.sh/uv)) | ≥ 0.9 | `uv --version` |
+| Databricks CLI | curl installer (`install.sh` from `databricks/setup-cli`) — NOT `pip install databricks-cli` (installs the legacy CLI, no `bundle` subcommands) | ≥ 0.200 | `databricks --version` |
+| `dbt-databricks` | `pip install dbt-databricks` (own venv, not the `uv`-managed project venv — dbt has an independent, heavier dependency tree) | ≥ 1.7 | `dbt --version` |
+
+**Primary Dependencies**: Declared in `pyproject.toml` — `[project.dependencies]` (core: `pyyaml`, `lxml`, `databricks-sdk`), `[project.optional-dependencies]` `synthetic` (`faker`, `jinja2`, `xmlschema`) and `dev` (`pytest`, `ruff`, plus `synthetic` via self-reference). One file, resolved and locked by `uv`; no per-directory `requirements.txt` files.
 - `databricks-sdk` — Databricks SDK for Python (pipeline tasks, alert APIs)
 - Lakeflow / Spark Declarative Pipelines — ingestion framework (built into Databricks runtime)
 - `dbt-databricks` ≥ 1.7 — transformation layer
@@ -29,9 +37,9 @@ Build a complete personal finance data pipeline on Databricks Free Edition: ABN 
 - Databricks Asset Bundles CLI ≥ 0.200 — IaC deploy
 
 **Storage**:
-- Databricks Volume (Unity Catalog managed) — ingestion drop zone for CAMT.053 files
+- Databricks Volume (Unity Catalog managed) — ingestion drop zone for CAMT.053 files (`{catalog}.ingestion.camt053`)
+- Databricks Volume (Unity Catalog managed) — Auto Loader schema checkpoint (`cloudFiles.schemaLocation`) for `raw_camt053` (`{catalog}.ingestion.autoloader_checkpoint`); public DBFS root is disabled on UC-enabled workspaces so a dedicated Volume is required
 - Delta Lake tables in Unity Catalog — all pipeline outputs (bronze, silver, gold)
-- DBFS schema location — Auto Loader persisted schema for `raw_camt053`
 
 **Testing**:
 - `pytest` — parser unit tests, synthetic generator tests, contract validation
@@ -154,7 +162,6 @@ databricks/                         # Databricks Asset Bundle
 data/
 ├── synthetic/
 │   ├── generator.py
-│   ├── requirements.txt
 │   ├── templates/
 │   │   └── camt053.xml.j2
 │   ├── sample/
@@ -175,6 +182,9 @@ docs/
     └── deploy.yml
 
 README.md
+pyproject.toml                      # single dependency source of truth (uv-managed)
+uv.lock
+.python-version                     # 3.11 — pins local `uv` interpreter selection
 .env.example
 .gitignore
 ```
@@ -254,6 +264,10 @@ See [research.md](research.md) for full rationale.
 | Dashboard-as-code | Lakeview YAML in DAB resources/ |
 | Source row hash | SHA-256(`file_name | statement_id | ntry_ref | tx_idx_in_entry`) |
 | Error surfaces | `file_error_log` (file-level) + `quarantine_transaction` (record-level) |
+| Upload mechanism | REST Files API (`PUT /api/2.0/fs/files/`) via `curl` in `make upload` — `databricks fs cp` CLI bug: empty UC volumes return HTTP 404 on the pre-write directory check, aborting with "Bad Request". REST API writes unconditionally with no prior directory check. Auth: `databricks auth token --output json \| python3 -c "import sys,json; print(json.load(sys.stdin)['access_token'])"`. `DATABRICKS_HOST` from `.env` via `include .env; export`. |
+| Struct field cast `.alias()` | All `.cast()` calls on struct field projections (`_tx.field`) in `_all_canonical_candidates` require an explicit `.alias("field_name")`. Without it, Spark does not reliably preserve the column name after casting a struct field access, causing downstream SQL expressions in `@dlt.expect_or_drop` and `.filter()` to fail at runtime with "column cannot be resolved". Affects `tx_idx_in_entry`, `amount`, `reversal_indicator` — any cast struct field that is referenced by name downstream. |
+| DAB variable wiring | Two-tier split: **static per-env config** (`catalog`, `prefix`, `volume_path`, `checkpoint_path`) is committed in `targets/dev.yml` / `targets/prod.yml`; **secrets and user-specific IDs** (`warehouse_id`, `operator_email`) are injected via `BUNDLE_VAR_<varname>` env vars and MUST NOT appear in committed files. Local deploy: `set -a && source ../.env && set +a && databricks bundle deploy --target <env>`. CI deploy: `BUNDLE_VAR_warehouse_id` and `BUNDLE_VAR_operator_email` set from GitHub Actions secrets (`DATABRICKS_WAREHOUSE_ID`, `OPERATOR_EMAIL`). Neither variable has a default in `databricks.yml` — `bundle validate` fails if unset (FR-021). |
+| Dependency management | Single `pyproject.toml` (`uv`-managed) replaces the three previously-drifting sources: `pipeline/requirements.txt` and `data/synthetic/requirements.txt` (both removed) and CI's inline `pip install`. `requires-python = ">=3.11"` plus a committed `.python-version` pin `uv`'s interpreter selection — local `uv run` was silently falling back to a stray Python 3.10 install with no `requires-python` set, which is how the `datetime.UTC` (3.11+) regression from the checkpoint-path fix went undetected locally despite CI (which pinned 3.11 via `actions/setup-python`) passing. CI now uses `astral-sh/setup-uv@v5` + `uv sync --extra dev` instead of hand-maintained `pip install` lists. |
 
 ---
 

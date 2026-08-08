@@ -4,6 +4,8 @@ resources:
       name: ${var.prefix}-personal-finance-trigger
       description: "Event-driven pipeline — fires automatically when a new CAMT file lands in the ingestion Volume."
 
+      max_concurrent_runs: 1
+
       trigger:
         file_arrival:
           url: ${var.volume_path}

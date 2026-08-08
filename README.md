@@ -117,13 +117,13 @@ done
 Generates deterministic, schema-valid CAMT.053 files — no real financial data involved.
 
 ```bash
-pip install -r data/synthetic/requirements.txt
+uv sync --extra synthetic
 
 # Generate demo dataset (deterministic, seed=42)
-python data/synthetic/generator.py --seed 42 --months 20 --output data/synthetic/sample/
+uv run python data/synthetic/generator.py --seed 42 --months 20 --output data/synthetic/sample/
 
 # Generate DQ test fixture (with 2 invalid records)
-python data/synthetic/generator.py --seed 999 --months 1 --inject-invalid 2 --output tests/fixtures/
+uv run python data/synthetic/generator.py --seed 999 --months 1 --inject-invalid 2 --output tests/fixtures/
 ```
 
 See [data/synthetic/README.md](data/synthetic/README.md) for expected record counts.
@@ -133,8 +133,8 @@ See [data/synthetic/README.md](data/synthetic/README.md) for expected record cou
 ## Tests
 
 ```bash
-pip install pytest faker jinja2 xmlschema lxml pyyaml
-python -m pytest tests/unit/ -v
+uv sync --extra dev
+uv run pytest tests/unit/ -v
 ```
 
 Key test coverage:

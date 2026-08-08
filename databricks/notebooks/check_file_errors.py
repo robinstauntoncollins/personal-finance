@@ -4,7 +4,7 @@
 # this serves as the FR-019 observable alert for parse errors.
 
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 dbutils.widgets.text("catalog", "dev_personal_finance")
 dbutils.widgets.text("run_start_time", "")
@@ -17,7 +17,7 @@ if run_start_raw:
 else:
     # Fallback: should not be reached in normal workflow execution
     from datetime import timedelta
-    cutoff = datetime.now(tz=timezone.utc) - timedelta(minutes=10)
+    cutoff = datetime.now(tz=UTC) - timedelta(minutes=10)
 
 error_count = spark.sql(f"""
     SELECT COUNT(*) AS cnt

@@ -4,8 +4,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pytest
-
 _GENERATOR = Path(__file__).parent.parent.parent / "data" / "synthetic" / "generator.py"
 _SAMPLE_DIR = Path(__file__).parent.parent.parent / "data" / "synthetic" / "sample"
 _XSD_PATH = Path(__file__).parent.parent.parent / "data" / "schemas" / "camt.053.001.02.xsd"

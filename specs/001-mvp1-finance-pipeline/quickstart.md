@@ -29,16 +29,16 @@ This guide documents runnable validation scenarios proving the pipeline works en
 
 ```bash
 # Install generator dependencies
-pip install -r data/synthetic/requirements.txt
+uv sync --extra synthetic
 
 # Generate a demo dataset (deterministic, seeded)
-python data/synthetic/generator.py --seed 42 --months 6 --output data/synthetic/sample/
+uv run python data/synthetic/generator.py --seed 42 --months 6 --output data/synthetic/sample/
 
 # Validate output against XSD
-python -m xmlschema data/synthetic/sample/*.xml --schema data/schemas/camt.053.001.02.xsd
+uv run python -m xmlschema data/synthetic/sample/*.xml --schema data/schemas/camt.053.001.02.xsd
 
 # Validate against source contract
-python pipeline/parsers/abn_amro/camt053.py --validate-contract \
+uv run python pipeline/parsers/abn_amro/camt053.py --validate-contract \
     --contract contracts/abn_amro_camt053_v1.0.yaml \
     data/synthetic/sample/*.xml
 ```
@@ -143,7 +143,7 @@ The synthetic data generator can produce a file with deliberately invalid record
 
 ```bash
 # Generate a file with 10 valid + 2 invalid records
-python data/synthetic/generator.py --seed 42 --months 1 \
+uv run python data/synthetic/generator.py --seed 42 --months 1 \
     --inject-invalid 2 --output /tmp/dq_test/
 
 # Upload to dev ingestion Volume

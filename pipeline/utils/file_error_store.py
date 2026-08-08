@@ -1,5 +1,4 @@
-from datetime import datetime, timezone
-
+from datetime import UTC, datetime
 
 _CREATE_DDL = """
 CREATE TABLE IF NOT EXISTS {catalog}.{schema}.file_error_log (
@@ -29,7 +28,7 @@ def log_file_error(
         "file_name": file_name,
         "file_path": file_path,
         "error_reason": error_reason,
-        "error_timestamp": datetime.now(tz=timezone.utc),
+        "error_timestamp": datetime.now(tz=UTC),
         "pipeline_run_id": pipeline_run_id,
     }
     spark.createDataFrame([row]).write.mode("append").saveAsTable(

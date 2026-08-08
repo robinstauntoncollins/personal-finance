@@ -100,6 +100,8 @@ In your GitHub repo: **Settings** → **Secrets and variables** → **Actions** 
 |---|---|
 | `DATABRICKS_HOST` | Your workspace URL (same as `.env`) |
 | `DATABRICKS_TOKEN` | The PAT from Step 4 |
+| `DATABRICKS_WAREHOUSE_ID` | Your SQL warehouse ID (same as `BUNDLE_VAR_warehouse_id` in `.env`) |
+| `OPERATOR_EMAIL` | Your email address for pipeline failure alerts |
 
 ### Step 9 — Add GitHub Actions environments
 
@@ -138,7 +140,9 @@ databricks fs cp data/synthetic/sample/demo_2024_01.xml \
 
 ### Step 13 — Watch it run
 
-In the Databricks UI: **Workflows** → `dev-personal-finance-trigger` → **Run now** (or wait up to 5 minutes for the schedule). Monitor the three tasks: `task-ingest` → `task-transform` → `task-check-errors`.
+In the Databricks UI: **Workflows** → `dev-personal-finance-trigger`. Within a minute or two, a run will appear automatically — the file-arrival trigger fires as soon as the upload is detected. **Do not click "Run now"** — that would start a second concurrent run and cause a "Pipeline update already in progress" error.
+
+Monitor the three tasks: `task-ingest` → `task-transform` → `task-check-errors`.
 
 Expect 7–12 minutes on first run (cold cluster start). Subsequent runs are faster.
 
@@ -164,7 +168,7 @@ You should see categorised spending across Groceries, Transport, Utilities, etc.
 
 Publish a GitHub Release (any tag). The **Deploy** workflow will run `databricks bundle deploy --target prod` automatically. Prod uses a completely separate catalog (`prod_personal_finance`) and is untouched by dev runs.
 
-> **Note**: `warehouse_id` and `operator_email` must be provided at deploy time. Currently they have empty defaults so `bundle validate` passes in CI, but the dbt task will fail without a real warehouse ID. Pass them as `--var` flags or add them as GitHub secrets referenced in `deploy.yml`. See `databricks/targets/prod.yml`.
+> **Note**: `warehouse_id` and `operator_email` are required at deploy time. They are injected automatically from `BUNDLE_VAR_warehouse_id` and `BUNDLE_VAR_operator_email` env vars (local `.env`) or `DATABRICKS_WAREHOUSE_ID` and `OPERATOR_EMAIL` GitHub Actions secrets (CI). Neither variable has a default — `bundle validate` will fail loudly if they are unset.
 
 ---
 

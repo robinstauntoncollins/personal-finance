@@ -122,6 +122,7 @@ As the operator or a reviewer of the portfolio, I can explore the data model thr
 - **FR-017**: The system MUST deduplicate transactions using a stable unique key derived from each source record; re-ingesting the same record — whether from a re-dropped file or a re-triggered pipeline run — MUST produce no new row in the fact table.
 - **FR-018**: The system MUST detect new files in the ingestion location automatically and initiate pipeline processing without requiring any operator action beyond placing the file.
 - **FR-019**: When a file cannot be parsed at all (e.g., structurally corrupt XML, wrong file type), the system MUST log it to a file-level error store (filename, error reason, timestamp), trigger an observable alert, and continue processing any other files present — a single bad file MUST NOT halt processing of the remaining ingestion queue.
+- **FR-021**: An operator MUST be able to deploy to dev or prod by supplying credentials as environment variables (`BUNDLE_VAR_warehouse_id`, `BUNDLE_VAR_operator_email`) via a local `.env` file or CI secrets — no secret or user-specific credential may appear in a committed file. `databricks bundle validate` MUST fail loudly if either variable is unset.
 
 ### Key Entities
 

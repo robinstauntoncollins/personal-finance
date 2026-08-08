@@ -7,10 +7,8 @@ a list of canonical transaction dicts matching the bronze.canonical_transaction 
 from __future__ import annotations
 
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
-from pathlib import Path
-from typing import Any
 
 import yaml
 from lxml import etree
@@ -134,7 +132,7 @@ class AbnAmroCamt053Parser(AbstractParser):
             raise FileParseError(f"XML syntax error in {file_name}: {exc}") from exc
 
         ns_uri = _extract_namespace(root)
-        ingested_at = datetime.now(tz=timezone.utc)
+        ingested_at = datetime.now(tz=UTC)
         rows = []
 
         for stmt in root.findall(_tag("Stmt")):

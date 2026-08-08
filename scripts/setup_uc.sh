@@ -10,6 +10,8 @@
 # To manually undo a successful run:
 #   databricks volumes delete dev_personal_finance.ingestion.camt053
 #   databricks volumes delete prod_personal_finance.ingestion.camt053
+#   databricks volumes delete dev_personal_finance.ingestion.autoloader_checkpoint
+#   databricks volumes delete prod_personal_finance.ingestion.autoloader_checkpoint
 #   databricks schemas delete dev_personal_finance.bronze --force
 #   databricks schemas delete dev_personal_finance.silver --force
 #   databricks schemas delete dev_personal_finance.gold --force
@@ -26,6 +28,7 @@ set -euo pipefail
 CATALOGS=("dev_personal_finance" "prod_personal_finance")
 SCHEMAS=("bronze" "silver" "gold")
 INGESTION_VOLUMES=("dev_personal_finance.ingestion.camt053" "prod_personal_finance.ingestion.camt053")
+CHECKPOINT_VOLUMES=("dev_personal_finance.ingestion.autoloader_checkpoint" "prod_personal_finance.ingestion.autoloader_checkpoint")
 
 # Track resources created in this run for automatic rollback on failure.
 # Only resources created here (not pre-existing ones) are rolled back.
@@ -138,6 +141,13 @@ done
 echo ""
 echo "Volumes:"
 for vol in "${INGESTION_VOLUMES[@]}"; do
+  IFS='.' read -r cat sch vol_name <<< "$vol"
+  uc_create volume "$cat.$sch.$vol_name" databricks volumes create "$cat" "$sch" "$vol_name" MANAGED
+done
+
+echo ""
+echo "Checkpoint volumes:"
+for vol in "${CHECKPOINT_VOLUMES[@]}"; do
   IFS='.' read -r cat sch vol_name <<< "$vol"
   uc_create volume "$cat.$sch.$vol_name" databricks volumes create "$cat" "$sch" "$vol_name" MANAGED
 done

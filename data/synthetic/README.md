@@ -6,16 +6,16 @@ All data is seeded with Faker — no real financial information is used or deriv
 ## Usage
 
 ```bash
-pip install -r data/synthetic/requirements.txt
+uv sync --extra synthetic
 
 # Generate default demo dataset (seed=42, 18 months)
-python data/synthetic/generator.py --output data/synthetic/sample/
+uv run python data/synthetic/generator.py --output data/synthetic/sample/
 
 # Custom run
-python data/synthetic/generator.py --seed 42 --months 20 --output data/synthetic/sample/
+uv run python data/synthetic/generator.py --seed 42 --months 20 --output data/synthetic/sample/
 
 # Generate file with invalid records (for DQ testing)
-python data/synthetic/generator.py --seed 999 --months 1 --inject-invalid 2 --output tests/fixtures/
+uv run python data/synthetic/generator.py --seed 999 --months 1 --inject-invalid 2 --output tests/fixtures/
 ```
 
 ## Committed Demo Dataset (seed=42, months=20)
