@@ -67,18 +67,40 @@ cp .env.example .env
 
 Edit `.env` and fill in:
 - `DATABRICKS_HOST` — your workspace URL (e.g. `https://adb-1234567890.azuredatabricks.net`)
-- `DATABRICKS_WAREHOUSE_ID_DEV` — the warehouse ID from Step 3
 - `DBT_TOKEN` — the PAT from Step 4
-- `BUNDLE_VAR_warehouse_id` — same warehouse ID (used by `databricks bundle deploy`)
+- `BUNDLE_VAR_warehouse_id` — the warehouse ID from Step 3 (used by both `databricks bundle deploy` and local `dbt run`, via `dbt/profiles.yml.example`)
 - `BUNDLE_VAR_operator_email` — your email address (pipeline failure alerts)
 
 ### Step 7 — Deploy to dev
 
+`databricks.yml` lives at the repo root, so all `databricks bundle` commands run from the repo root — no `cd` needed. `dev` is the default target, so `--target` can be omitted too.
+
 ```bash
-set -a && source ../.env && set +a && databricks bundle deploy --target dev
+make deploy
 ```
 
-Run this from the `databricks/` directory. The `BUNDLE_VAR_*` entries in `.env` supply `warehouse_id` and `operator_email` automatically. `set -a` is required to export the variables to child processes — plain `source .env` sets shell variables but does not export them. If you prefer to pass them explicitly instead:
+`make` loads `.env` automatically, so `BUNDLE_VAR_warehouse_id` and `BUNDLE_VAR_operator_email` are picked up without sourcing anything by hand. Equivalent raw CLI form:
+
+```bash
+set -a && source .env && set +a && databricks bundle deploy --target dev
+```
+
+`set -a` is required to export the variables to child processes — plain `source .env` sets shell variables but does not export them.
+
+**Zero-flag alternative**: instead of sourcing `.env` every time, write the values once to a local, gitignored override file and then just run `databricks bundle deploy` with no flags at all:
+
+```bash
+mkdir -p .databricks/bundle/dev
+cat > .databricks/bundle/dev/variable-overrides.json <<EOF
+{
+  "warehouse_id": "YOUR_WAREHOUSE_ID",
+  "operator_email": "YOUR_EMAIL"
+}
+EOF
+databricks bundle deploy
+```
+
+Or pass variables explicitly per invocation instead of either of the above:
 
 ```bash
 databricks bundle deploy --target dev \

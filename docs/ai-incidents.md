@@ -82,6 +82,25 @@ A running log of bugs and errors introduced during AI-assisted development. Each
 
 ---
 
+## INC-004 — Asset Bundle root nested in a subdirectory; CI, deploy workflows, and local invocation all silently required a `cd` that was never actually done
+
+**Date**: 2026-08-08
+
+**What broke**: `databricks.yml` (the DAB bundle root) lived at `databricks/databricks.yml`. The Databricks CLI resolves the bundle root by searching the current working directory and its ancestors only — never descendants. `.github/workflows/ci.yml`'s `bundle-validate` job and both jobs in `deploy.yml` ran `databricks bundle validate`/`deploy` directly after `actions/checkout@v4`, with no `working-directory: databricks/` and no `DATABRICKS_BUNDLE_ROOT` override — every one of these CI/CD steps would have failed with "unable to locate bundle root: databricks.yml not found" the moment it ran with real secrets configured. Locally, `docs/setup.md` instructed running deploy commands "from the `databricks/` directory," papering over the same defect with a workflow instruction rather than fixing it structurally.
+
+**How it was introduced**: The bundle config was scaffolded under `databricks/` (T010) to mirror the top-level `pipeline/`, `dbt/`, `data/` directory convention, without verifying that the Databricks CLI's bundle-root discovery supports a nested config file. CI and deploy workflow YAML (T041/T042) were written from intent ("run `databricks bundle validate --target dev`") without a paired check for "does this need a working directory first" — the same class of gap INC-002 already named (unverified platform/CLI assumption), recurring here on a new surface (CI YAML working-directory / CLI config discovery) rather than the ones INC-002 covered.
+
+**Where it should have been caught**: At the moment T010 nested `databricks.yml` under `databricks/` rather than the repo root — validating from `databricks/` itself (a natural first check) passes and masks the defect; only validating from the repo root (where CI actually runs, and where a user naturally starts) surfaces it.
+
+**Mitigations**:
+- Moved `databricks.yml` to the repo root; `databricks/` now holds only `resources/`, `targets/`, and `notebooks/`, referenced via `include: [databricks/resources/..., databricks/targets/...]` — a structural fix, not a per-command workaround.
+- `sync.paths` updated from `../pipeline`-style siblings-of-`databricks/` to `pipeline`, `contracts`, `dbt`, `data/schemas`, `databricks`; verified via `bundle validate --output json` that `file:` library paths inside `databricks/resources/pipeline.yml` resolve relative to the resource file's own location, not the bundle root, so they needed no change.
+- `Makefile` targets no longer `cd databricks`; CI/deploy YAML already ran from the repo root and now work without modification.
+- Added a local, gitignored `.databricks/bundle/dev/variable-overrides.json` so `databricks bundle deploy` with zero flags and zero env vars deploys to `dev` — verified end-to-end with `bundle validate` in a shell with no `BUNDLE_VAR_*` set.
+- General mitigation: for any CLI tool whose config-file discovery is directory-sensitive, verify config-file placement against the tool's actual search behaviour tested from the exact working directory CI/automation will use — not just from a convenient developer working directory.
+
+---
+
 ## Workflow Recommendations
 
 Changes to the speckit artifacts and workflow to catch this class of error before implementation.

@@ -55,7 +55,7 @@ git clone https://github.com/YOUR_USERNAME/personal-finance.git
 cd personal-finance
 
 cp .env.example .env
-# Fill in DATABRICKS_HOST, DATABRICKS_WAREHOUSE_ID_DEV, DBT_TOKEN
+# Fill in DATABRICKS_HOST, BUNDLE_VAR_warehouse_id, DBT_TOKEN
 ```
 
 ### 2. Create Unity Catalog resources (one-time)
@@ -76,7 +76,7 @@ This creates:
 databricks bundle deploy --target dev
 ```
 
-This deploys the Lakeflow pipeline, 5-minute Workflow trigger, and AI/BI Dashboard.
+This deploys the Lakeflow pipeline, the file-arrival-triggered Workflow, and AI/BI Dashboard.
 
 ### 4. Configure dbt profile
 

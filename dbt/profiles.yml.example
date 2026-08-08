@@ -4,7 +4,7 @@ personal_finance:
     dev:
       type: databricks
       host: "{{ env_var('DATABRICKS_HOST') }}"
-      http_path: "/sql/1.0/warehouses/{{ env_var('DATABRICKS_WAREHOUSE_ID_DEV') }}"
+      http_path: "/sql/1.0/warehouses/{{ env_var('BUNDLE_VAR_warehouse_id') }}"
       token: "{{ env_var('DBT_TOKEN') }}"
       catalog: dev_personal_finance
       schema: gold
@@ -12,7 +12,7 @@ personal_finance:
     prod:
       type: databricks
       host: "{{ env_var('DATABRICKS_HOST') }}"
-      http_path: "/sql/1.0/warehouses/{{ env_var('DATABRICKS_WAREHOUSE_ID_PROD') }}"
+      http_path: "/sql/1.0/warehouses/{{ env_var('BUNDLE_VAR_warehouse_id') }}"
       token: "{{ env_var('DBT_TOKEN') }}"
       catalog: prod_personal_finance
       schema: gold

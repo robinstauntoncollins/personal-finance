@@ -4,7 +4,6 @@ ifneq (,$(wildcard .env))
   export
 endif
 
-DATABRICKS_DIR := databricks
 TARGET         ?= dev
 
 .PHONY: help deploy validate destroy run upload test lint setup-uc
@@ -24,16 +23,16 @@ help:
 	@echo "  TARGET defaults to 'dev'. Use TARGET=prod for production."
 
 deploy:
-	cd $(DATABRICKS_DIR) && databricks bundle deploy --target $(TARGET)
+	databricks bundle deploy --target $(TARGET)
 
 validate:
-	cd $(DATABRICKS_DIR) && databricks bundle validate --target $(TARGET)
+	databricks bundle validate --target $(TARGET)
 
 destroy:
-	cd $(DATABRICKS_DIR) && databricks bundle destroy --target $(TARGET)
+	databricks bundle destroy --target $(TARGET)
 
 run:
-	cd $(DATABRICKS_DIR) && databricks bundle run --target $(TARGET) personal_finance_trigger
+	databricks bundle run --target $(TARGET) personal_finance_trigger
 
 upload:
 	$(eval _TOKEN := $(shell databricks auth token --output json 2>/dev/null | python3 -c "import sys,json; print(json.load(sys.stdin)['access_token'])"))

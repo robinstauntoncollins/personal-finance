@@ -91,7 +91,7 @@ jobs:
           # Stub values — dbt parse validates SQL syntax without connecting to a warehouse
           DATABRICKS_HOST: https://ci.example.databricks.com
           DBT_TOKEN: ci-stub
-          DATABRICKS_WAREHOUSE_ID_DEV: ci-stub
+          BUNDLE_VAR_warehouse_id: ci-stub
         run: |
           cp profiles.yml.example profiles.yml
           dbt parse --profiles-dir . --target dev

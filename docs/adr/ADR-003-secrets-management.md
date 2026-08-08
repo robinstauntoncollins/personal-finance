@@ -32,8 +32,8 @@ The pipeline accesses Databricks workspaces, SQL Warehouses, and Unity Catalog. 
 | `DATABRICKS_TOKEN` | Personal Access Token (PAT) — current verified method |
 | `DATABRICKS_CLIENT_ID` | OAuth M2M client ID (use when confirmed available on Free Edition) |
 | `DATABRICKS_CLIENT_SECRET` | OAuth M2M client secret |
-| `DATABRICKS_WAREHOUSE_ID_DEV` | SQL Starter Warehouse ID (dev) |
-| `DATABRICKS_WAREHOUSE_ID_PROD` | SQL Starter Warehouse ID (prod) |
+| `DATABRICKS_WAREHOUSE_ID` | SQL Starter Warehouse ID — mapped to `BUNDLE_VAR_warehouse_id` in `deploy.yml`; dev and prod share one warehouse on Free Edition |
+| `OPERATOR_EMAIL` | Email for pipeline failure notifications — mapped to `BUNDLE_VAR_operator_email` in `deploy.yml` |
 
 ### Authentication Method
 

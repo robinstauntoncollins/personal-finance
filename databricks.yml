@@ -16,21 +16,20 @@ variables:
     description: Email address for pipeline failure notifications
 
 include:
-  - resources/pipeline.yml
-  - resources/workflow.yml
-  - targets/dev.yml
-  - targets/prod.yml
+  - databricks/resources/pipeline.yml
+  - databricks/resources/workflow.yml
+  - databricks/targets/dev.yml
+  - databricks/targets/prod.yml
   # dashboard.yml is excluded until the dashboard is created in the UI and
   # exported to databricks/dashboards/personal_finance.lvdash.json (see R-005)
 
 sync:
   paths:
-    - .
-    - ../pipeline
-    - ../contracts
-    - ../dbt
-    - ../data/schemas
-    - ../databricks/notebooks
+    - pipeline
+    - contracts
+    - dbt
+    - data/schemas
+    - databricks
   exclude:
     - "**/*.md"
     - "**/.env*"

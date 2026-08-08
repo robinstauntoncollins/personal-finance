@@ -149,8 +149,7 @@ dbt/                                # dbt project
 └── tests/
     └── assert_fact_transaction_100pct_coverage.sql
 
-databricks/                         # Databricks Asset Bundle
-├── databricks.yml
+databricks/                         # Databricks Asset Bundle resources (bundle root config lives at repo root — see below)
 ├── resources/
 │   ├── pipeline.yml                # Lakeflow pipeline (TRIGGERED mode)
 │   ├── workflow.yml                # Workflow with file_arrival trigger on Volume path
@@ -182,6 +181,9 @@ docs/
     └── deploy.yml
 
 README.md
+databricks.yml                      # DAB bundle root config — MUST live at repo root (CLI only
+                                     # searches cwd + ancestors for it, never subdirectories);
+                                     # includes databricks/resources/*.yml, databricks/targets/*.yml
 pyproject.toml                      # single dependency source of truth (uv-managed)
 uv.lock
 .python-version                     # 3.11 — pins local `uv` interpreter selection
@@ -266,7 +268,7 @@ See [research.md](research.md) for full rationale.
 | Error surfaces | `file_error_log` (file-level) + `quarantine_transaction` (record-level) |
 | Upload mechanism | REST Files API (`PUT /api/2.0/fs/files/`) via `curl` in `make upload` — `databricks fs cp` CLI bug: empty UC volumes return HTTP 404 on the pre-write directory check, aborting with "Bad Request". REST API writes unconditionally with no prior directory check. Auth: `databricks auth token --output json \| python3 -c "import sys,json; print(json.load(sys.stdin)['access_token'])"`. `DATABRICKS_HOST` from `.env` via `include .env; export`. |
 | Struct field cast `.alias()` | All `.cast()` calls on struct field projections (`_tx.field`) in `_all_canonical_candidates` require an explicit `.alias("field_name")`. Without it, Spark does not reliably preserve the column name after casting a struct field access, causing downstream SQL expressions in `@dlt.expect_or_drop` and `.filter()` to fail at runtime with "column cannot be resolved". Affects `tx_idx_in_entry`, `amount`, `reversal_indicator` — any cast struct field that is referenced by name downstream. |
-| DAB variable wiring | Two-tier split: **static per-env config** (`catalog`, `prefix`, `volume_path`, `checkpoint_path`) is committed in `targets/dev.yml` / `targets/prod.yml`; **secrets and user-specific IDs** (`warehouse_id`, `operator_email`) are injected via `BUNDLE_VAR_<varname>` env vars and MUST NOT appear in committed files. Local deploy: `set -a && source ../.env && set +a && databricks bundle deploy --target <env>`. CI deploy: `BUNDLE_VAR_warehouse_id` and `BUNDLE_VAR_operator_email` set from GitHub Actions secrets (`DATABRICKS_WAREHOUSE_ID`, `OPERATOR_EMAIL`). Neither variable has a default in `databricks.yml` — `bundle validate` fails if unset (FR-021). |
+| DAB variable wiring | Two-tier split: **static per-env config** (`catalog`, `prefix`, `volume_path`, `checkpoint_path`) is committed in `targets/dev.yml` / `targets/prod.yml`; **secrets and user-specific IDs** (`warehouse_id`, `operator_email`) are injected via `BUNDLE_VAR_<varname>` env vars and MUST NOT appear in committed files. Local deploy: `set -a && source .env && set +a && databricks bundle deploy --target <env>` (run from the repo root — `databricks.yml` lives there, not in a `databricks/` subdirectory). CI deploy: `BUNDLE_VAR_warehouse_id` and `BUNDLE_VAR_operator_email` set from GitHub Actions secrets (`DATABRICKS_WAREHOUSE_ID`, `OPERATOR_EMAIL`). Neither variable has a default in `databricks.yml` — `bundle validate` fails if unset (FR-021). |
 | Dependency management | Single `pyproject.toml` (`uv`-managed) replaces the three previously-drifting sources: `pipeline/requirements.txt` and `data/synthetic/requirements.txt` (both removed) and CI's inline `pip install`. `requires-python = ">=3.11"` plus a committed `.python-version` pin `uv`'s interpreter selection — local `uv run` was silently falling back to a stray Python 3.10 install with no `requires-python` set, which is how the `datetime.UTC` (3.11+) regression from the checkpoint-path fix went undetected locally despite CI (which pinned 3.11 via `actions/setup-python`) passing. CI now uses `astral-sh/setup-uv@v5` + `uv sync --extra dev` instead of hand-maintained `pip install` lists. |
 
 ---
